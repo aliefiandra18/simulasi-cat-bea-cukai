@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruang CAT • SKB Bea Cukai</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="soal.js"></script>
+<script defer src="history.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+ <div class="wrap row">
+ <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#006b65"/><path d="M7 12 18 6 29 12 18 18Z" fill="#fff"/><path d="m8 18 10 6 10-6M8 24l10 6 10-6" stroke="#abf2d9" fill="none" stroke-width="2.6" stroke-linecap="round"/></svg>Ruang CAT</div>
+ <div id="tools" class="flex"></div>
+ </div>
+</header>
+<nav class="modes wrap" aria-label="Jenis simulasi"><a aria-current="page" href="./">SKB CAT</a><a href="psikotes.html">Psikotes</a><a href="tes-koran.html">Tes Koran</a></nav>
+<div id="warning" role="status"></div>
+<main class="wrap" id="view"></main>
+<dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+<template id="welcome">
+<section class="hero">
+<img src="pelabuhan.svg" alt="">
+<div class="heroText">
+<div class="kicker">LATIHAN MANDIRI &nbsp; / &nbsp; SMA SEDERAJAT</div>
+<h1>Simulasi SKB<br>Bea Cukai</h1>
+<p>Petugas Lalu Lintas Barang Impor, Ekspor, dan Barang Kena Cukai</p>
+<button class="gold" data-act="start"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M3 2Q3 0 5 1L16 8Q17 9 16 10L5 17Q3 18 3 16Z"/></svg>Mulai simulasi</button>
+</div></section>
+<section class="metrics panel" aria-label="Format latihan">
+<div><i data-icon="list"></i><div><b>100 soal</b><span>Acak dari 500 soal</span></div></div>
+<div><i data-icon="clock"></i><div><b>90 menit</b><span>Timer berjalan terus</span></div></div>
+<div><i data-icon="award"></i><div><b>500 poin</b><span>Skor maksimum</span></div></div>
+</section>
+<section class="intro"><h2>Sebelum mulai</h2>
+<div class="tips"><div><b>Penilaian</b><p>Jawaban benar bernilai 5 poin. Jawaban salah atau kosong bernilai 0.</p></div>
+<div><b>Selama ujian</b><p>Pilih satu jawaban. Kamu bisa menggantinya atau menandai soal untuk diperiksa lagi.</p></div>
+<div><b>Setelah selesai</b><p>Skor dan pembahasan tiap opsi muncul saat kamu mengakhiri ujian atau waktu habis.</p></div></div></section>
+<footer>Latihan mandiri SKB Bea Cukai · 10 topik, masing-masing 10 soal per sesi.</footer>
+</template>
+<noscript>Aktifkan JavaScript untuk memulai simulasi.</noscript>
+</body></html>

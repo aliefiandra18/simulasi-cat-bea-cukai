@@ -1,0 +1,301 @@
+'use strict';
+const icons={
+ list:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M11 8h6m-6 4h6m-6 4h6M7 8h.2M7 12h.2M7 16h.2"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ award:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3q0 6 5 6m9-6h4q0 6-5 6m-4 2v6m-4 0h8"/>',
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.1"/>',
+ flag:'<path d="M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0"/>'
+};
+function icon(name,size=20){
+ return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+}
+const $=selector=>document.querySelector(selector);
+const view=$('#view'),tools=$('#tools'),dialog=$('#dialog');
+const key='ruangCAT.skb100.20261228.v1';
+const letters='ABCD';
+const duration=90*60*1000;
+// Each group contains five alternatives. Draw one to avoid two variants in a test.
+const groups=new Map();
+questions.forEach(({topic,family},id)=>{
+ const group=topic+'::'+family;
+ if(!groups.has(group))groups.set(group,[]);
+ groups.get(group).push(id);
+});
+const indexes=Array.from({length:100},(_,i)=>i);
+const topics=[...new Set(questions.map(item=>item.topic))];
+function shuffled(values){
+ const result=values.slice();
+ for(let i=result.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [result[i],result[j]]=[result[j],result[i]];
+ }
+ return result;
+}
+
+const choiceIndexes=Array.from(letters,(_,i)=>i);
+function createSession(start,previous){
+ const selected=Array.from(groups.values(),ids=>ids[Math.floor(Math.random()*ids.length)]);
+ const order=shuffled(selected);
+ const lastFirst=previous?.order?.[0]??0;
+ if(previous && order[0]===lastFirst){
+  const other=1+Math.floor(Math.random()*(order.length-1));
+  [order[0],order[other]]=[order[other],order[0]];
+ }
+ // Index choice permutations by original question ID, even when its position changes.
+ const options={};
+ for(const id of order){
+  const old=previous?.options?.[id]??choiceIndexes;
+  const next=shuffled(choiceIndexes);
+  if(previous && next.every((choice,i)=>choice===old[i])){
+   const other=1+Math.floor(Math.random()*(next.length-1));
+   [next[0],next[other]]=[next[other],next[0]];
+  }
+  options[id]=next;
+ }
+ return {
+  start,deadline:start+duration,order,options,
+  answers:indexes.map(()=>null),flags:indexes.map(()=>false),position:0,end:null
+ };
+}
+
+function questionAt(attempt,position){
+ // Sessions saved before shuffling used the original PDF sequence.
+ if(!attempt.order)return questions[position];
+ const id=attempt.order[position];
+ const original=questions[id];
+ const permutation=attempt.options[id];
+ return {
+  ...original,
+  choices:permutation.map(i=>original.choices[i]),
+  key:permutation.indexOf(original.key)
+ };
+}
+function outcome(i){
+ if(session.answers[i]===null)return 'blank';
+ return session.answers[i]===questionAt(session,i).key?'correct':'wrong';
+}
+function formatTime(ms){
+ const secs=Math.max(0,Math.ceil(ms/1000));
+ return [Math.floor(secs/3600),Math.floor(secs/60)%60,secs%60].map(n=>String(n).padStart(2,'0')).join(':');
+}
+function noStorage(){
+ $('#warning').textContent='Penyimpanan browser tidak tersedia. Jawaban dan hasil baru hanya bertahan selama halaman ini terbuka.';
+}
+function read(){
+ try{
+  const data=JSON.parse(localStorage.getItem(key));
+  if(data?.answers?.length===100 && data.flags?.length===100 && data.deadline===data.start+duration && indexes.includes(data.position))return data;
+ }catch{noStorage()}
+ return null;
+}
+let session=read();
+recordAttempt(session);
+dialog.addEventListener('close',()=>dialog.classList.remove('historyDialog'));
+let reviewIndex=0,filter='all',topic='';
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(session))}catch{noStorage()}
+}
+function finish(){
+ if(!session||session.end)return;
+ session.end=Math.min(Date.now(),session.deadline);
+ recordAttempt(session);
+ save();
+ reviewIndex=0;
+ filter='all';
+ topic='';
+ dialog.close();
+ render();
+ window.scrollTo(0,0);
+}
+function tick(){
+ if(!session||session.end)return;
+ const left=session.deadline-Date.now();
+ if(left<=0){finish();return}
+ const time=$('#time');
+ if(time){
+  time.textContent=formatTime(left);
+  $('#timer').classList.toggle('late',left<=300000);
+ }
+}
+function showModal(title,content,buttons){
+ dialog.innerHTML=`<h2 id="dialogTitle">${title}</h2>${content}<div class="flex">${buttons}</div>`;
+ dialog.showModal();
+}
+const cancel='<button data-act="close">Kembali</button>';
+function askFinish(){
+ const empty=session.answers.filter(a=>a===null).length;
+ const flagged=session.flags.filter(Boolean).length;
+ showModal('Akhiri simulasi?',`<p>${100-empty} soal terjawab, ${empty} masih kosong, dan ${flagged} ditandai ragu-ragu.</p><p>Semua pilihan yang tersimpan akan dinilai, termasuk yang ditandai. Setelah selesai, jawaban dikunci.</p>`,cancel+'<button class="primary" data-act="finish">Selesai &amp; lihat nilai</button>');
+}
+function intro(){
+ tools.innerHTML=`<button class="plain" data-act="history">Riwayat</button><button class="plain" data-act="help">${icon('help')} Panduan</button>`;
+ view.replaceChildren($('#welcome').content.cloneNode(true));
+ view.querySelectorAll('i').forEach(el=>el.innerHTML=icon(el.dataset.icon,28));
+}
+function summary(){
+ const records=getRecords();
+ const right=indexes.filter(i=>outcome(i)==='correct').length;
+ const wrong=indexes.filter(i=>outcome(i)==='wrong').length;
+ const empty=100-right-wrong;
+ return `<section class="summary"><div><div class="kicker">${session.end===session.deadline?'WAKTU HABIS':'HASIL SIMULASI'}</div>
+ <div class="score">${right*5} <small>/ 500</small></div>
+ <div>Durasi ${formatTime(session.end-session.start)}</div></div>
+ <div class="counts"><div><b>${right}</b>Benar</div><div><b>${wrong}</b>Salah</div><div><b>${empty}</b>Kosong</div></div>
+ <button class="gold" data-act="again">Ulangi latihan</button></section><section class="panel progressPanel">${progressPanel(records)}</section>`;
+}
+function subset(){
+ return indexes.filter(i=>(!topic||questionAt(session,i).topic===topic) && (filter==='all'||filter===outcome(i)||(filter==='flagged'&&session.flags[i])));
+}
+function grid(list,current,done){
+ return list.map(i=>{
+  const picked=session.answers[i]!==null;
+  const flag=session.flags[i];
+  const status=done?outcome(i):picked?'answered':'blank';
+  const label={correct:'benar',wrong:'salah',blank:'kosong',answered:'terjawab'}[status];
+  return `<button data-act="jump" data-num="${i}" class="num ${status}${flag&&!done?' flagged':''}${current===i?' current':''}" aria-label="Soal ${i+1}, ${label}${flag?', ragu-ragu':''}" ${i===current?'aria-current="true"':''}>${i+1}</button>`;
+ }).join('');
+}
+function examMap(){
+ const answered=session.answers.filter(a=>a!==null).length;
+ const flagged=session.flags.filter(Boolean).length;
+ return `<div class="row"><h3>Navigasi soal</h3><b>${answered}/100</b></div>
+ <div class="bar"><div style="width:${answered}%"></div></div>
+ <div class="legend"><span style="--dot:var(--green)">Dijawab ${answered}</span><span style="--dot:#c9d6df">Kosong ${100-answered}</span><span style="--dot:#f5b433">Ragu-ragu ${flagged}</span></div>
+ <div class="grid">${grid(indexes,session.position,false)}</div>
+ <div class="sideEnd"><button data-act="empty" ${answered===100?'disabled':''}>Cari soal kosong</button>
+ <button class="end" data-act="ask">Selesaikan ujian</button><button class="plain" data-act="history">Riwayat nilai</button></div>`;
+}
+function selectFilter(id,caption,options,value){
+ return `<select aria-label="${caption}" id="${id}">${options.map(([key,label])=>`<option value="${key}" ${key===value?'selected':''}>${label}</option>`).join('')}</select>`;
+}
+function reviewMap(list){
+ const statuses=[['all','Semua jawaban'],['wrong','Jawaban salah'],['blank','Belum dijawab'],['flagged','Ragu-ragu'],['correct','Jawaban benar']];
+ const rows=topics.map(t=>{
+  const right=indexes.filter(i=>questionAt(session,i).topic===t&&outcome(i)==='correct').length;
+  return `<div class="row"><span>${t}</span><b>${right} / 10</b></div>`;
+ });
+ return `<div class="row"><h3>Filter pembahasan</h3><b>${list.length} soal</b></div>
+ ${selectFilter('status','Status jawaban',statuses,filter)}
+ ${selectFilter('topic','Topik soal',[['','Semua topik'],...topics.map(t=>[t,t])],topic)}
+ <details><summary>Jumlah benar per topik</summary>${rows.join('')}</details>
+ <div class="grid">${grid(list,reviewIndex,true)}</div>
+ <div class="legend"><span style="--dot:var(--green)">Benar</span><span style="--dot:var(--red)">Salah</span><span style="--dot:#c9d6df">Kosong</span></div>`;
+}
+function questionPanel(list,current,done){
+ if(!list.length)return '<h2>Tidak ada soal dengan filter ini</h2><div class="sideEnd"><button data-act="resetFilter">Tampilkan semua pembahasan</button></div>';
+ const q=questionAt(session,current);
+ const choice=session.answers[current],flag=session.flags[current];
+ const options=q.choices.map(({label,reason},i)=>{
+  const selected=choice===i;
+  const letter=`<span class="letter">${letters[i]}</span>`;
+  if(!done)return `<button class="answer ${selected?'selected':''}" data-act="pick" data-num="${i}" aria-pressed="${selected}">${letter}<span>${label}</span></button>`;
+  const right=q.key===i;
+  return `<div class="answer feedback ${right?'correct':selected?'wrong':''}">${letter}<span><small>${right?'Benar':'Salah'}${selected?' · Jawabanmu':''}</small><strong>${label}</strong><span class="reason">${reason}</span></span></div>`;
+ }).join('');
+ const pos=list.indexOf(current);
+ const last=pos===list.length-1;
+ const flagButton=`<button data-act="flag" class="flag ${flag?'active':''}" aria-pressed="${flag}">${icon('flag',17)} Ragu-ragu</button>`;
+ const result=done?`<p class="muted">${q.topic}${flag?' · Ditandai ragu-ragu':''}</p><h3>Jawabanmu ${choice===null?'kosong':letters[choice]} &nbsp; · &nbsp; Kunci ${letters[q.key]}</h3>`:'';
+ return `<div class="row"><h2>Soal ${current+1} <span>/ 100</span></h2>${done?'':flagButton}</div>${result}
+ <p class="prompt">${q.prompt}</p>${options}
+ ${done?`<a href="${q.ref}" target="_blank" rel="noopener noreferrer">Baca rujukan resmi</a>`:''}
+ <div class="navbox">
+ <button data-act="prev" ${pos===0?'disabled':''}>Sebelumnya</button>
+ ${done?'':'<button class="plain" data-act="clear" '+(choice===null?'disabled':'')+'>Hapus pilihan</button>'}
+ ${last&&!done?'<button class="primary" data-act="ask">Selesai</button>':`<button class="primary" data-act="next" ${last?'disabled':''}>Selanjutnya</button>`}
+ </div>`;
+}
+function render(){
+ if(!session){intro();return}
+ if(!session.end&&Date.now()>=session.deadline){finish();return}
+ const done=Boolean(session.end);
+ const list=done?subset():indexes;
+ const current=done?reviewIndex:session.position;
+ const mapButton=`<button class="mobile" data-act="map">${done?'Filter':'Nomor'}</button>`;
+ if(done)tools.innerHTML=mapButton+'<button data-act="top">Lihat skor</button>';
+ else if(!$('#time')){
+  tools.innerHTML=`<div class="flex" id="timer" role="timer" aria-label="Sisa waktu">${icon('clock',18)}<span id="time"></span></div>${mapButton}<button class="desktop" data-act="ask">Selesai</button>`;
+ }
+ view.innerHTML=`${done?summary():''}<div class="exam"><section class="panel question" id="question">${questionPanel(list,current,done)}</section><aside class="panel sidebar" id="map">${done?reviewMap(list):examMap()}</aside></div>`;
+ if(done){
+  const plot=$('.plotWindow');
+  if(plot)plot.scrollLeft=plot.scrollWidth;
+ }
+ tick();
+}
+function jump(i){
+ if(!indexes.includes(i))return;
+ if(session.end)reviewIndex=i;
+ else {session.position=i;save()}
+ render();
+ $('#question').scrollIntoView({block:'start'});
+}
+function changeFilter(){
+ reviewIndex=subset()[0]??-1;
+ render();
+ $('#question').scrollIntoView({block:'start'});
+}
+document.addEventListener('change',event=>{
+ if(event.target.id==='status')filter=event.target.value;
+ else if(event.target.id==='topic')topic=event.target.value;
+ else return;
+ changeFilter();
+});
+document.addEventListener('click',event=>{
+ const button=event.target.closest('[data-act]');
+ if(!button)return;
+ const action=button.dataset.act;
+ const num=Number(button.dataset.num);
+ if(session&&!session.end&&Date.now()>=session.deadline){finish();return}
+ switch(action){
+ case 'history':openHistory();return;
+ case 'help':
+  showModal('Panduan simulasi','<ul><li>Setiap sesi mengambil 100 soal secara acak dari 500 soal, masing-masing 10 soal per topik. Sebagian soal bisa muncul lagi di sesi berikutnya.</li><li>Timer dimulai saat kamu menekan Mulai simulasi. Urutan soal dan pilihan A–D tetap sama sampai sesi berakhir.</li><li>Pilih A–D, lalu tekan Selanjutnya. Klik nomor untuk berpindah langsung. Titik hijau pada nomor kuning berarti sudah dijawab.</li><li>Jawaban disimpan di browser ini. Waktu tetap berjalan saat tab ditutup.</li><li>Gunakan tarif dan kurs pada soal. Jika tidak disebutkan, gunakan ketentuan yang dirujuk dalam modul. Abaikan pembulatan dan pungutan tambahan.</li><li>Tekan Selesai untuk mengunci jawaban dan membuka hasil.</li></ul>',cancel);return;
+ case 'close':dialog.close();return;
+ case 'again':
+  showModal('Ulangi latihan?', '<p>Skor saat ini tetap ada di riwayat. Pembahasan sesi ini akan diganti. Sistem akan memilih 100 soal acak dari bank 500 soal dan mengacak pilihan A–D. Waktu latihan kembali ke 90 menit.</p>',cancel+'<button data-act="start" class="primary">Mulai lagi</button>');return;
+ case 'start':
+  dialog.close();
+  session=createSession(Date.now(),session);
+  save();render();window.scrollTo(0,0);return;
+ case 'ask':askFinish();return;
+ case 'finish':finish();return;
+ case 'map':$('#map').scrollIntoView();return;
+ case 'top':window.scrollTo(0,0);return;
+ case 'jump':jump(num);return;
+ case 'resetFilter':filter='all';topic='';changeFilter();return;
+ case 'prev':
+ case 'next':{
+  const list=session.end?subset():indexes;
+  const pos=list.indexOf(session.end?reviewIndex:session.position);
+  jump(list[pos+(action==='prev'?-1:1)]);return;
+ }
+ }
+ if(session.end)return;
+ const i=session.position;
+ if(action==='empty'){
+  const order=indexes.slice(i+1).concat(indexes.slice(0,i+1));
+  jump(order.find(n=>session.answers[n]===null));return;
+ }
+ if(action==='pick')session.answers[i]=num;
+ if(action==='clear')session.answers[i]=null;
+ if(action==='flag')session.flags[i]=!session.flags[i];
+ save();
+ render();
+ if(event.detail===0){
+  const selector=action==='flag'?'.flag':'.answer[data-num="'+(num||0)+'"]';
+  $(selector)?.focus({preventScroll:true});
+ }
+});
+window.addEventListener('storage',event=>{
+ if(event.key!==key)return;
+ session=read();
+ recordAttempt(session);
+ dialog.close();
+ filter='all';topic='';reviewIndex=0;
+ render();
+});
+document.addEventListener('visibilitychange',tick);
+window.addEventListener('pageshow',tick);
+render();
+setInterval(tick,250);

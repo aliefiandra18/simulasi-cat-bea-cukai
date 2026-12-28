@@ -1,0 +1,100 @@
+.parityIntro{display:grid;grid-template-columns:1.15fr 1fr;border-radius:22px;overflow:hidden;background:white;border:1px solid var(--border)}
+.guide,.settings{padding:clamp(26px,4vw,52px)}
+.guide,.problem,.result{background:#092f48;color:white}
+.guide h1{font-size:clamp(2.25rem,4.6vw,3.55rem);letter-spacing:-.045em}
+.guide p{font-size:1.1rem;color:#e4f3fb;max-width:425px}
+.examples,.keys,.durations{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.examples{margin-top:34px}
+.examples>div{background:#143f58;border:1px solid #36627b;padding:16px 18px;border-radius:15px}
+.examples strong{font-size:clamp(1.2rem,2.2vw,1.7rem);letter-spacing:-.04em}
+.examples span{color:#a7ebd6}
+.examples div div{display:flex;align-items:center;gap:10px;margin-top:12px}
+.examples b{border-radius:8px;text-align:center;background:#a7ebd6;color:#092f48;line-height:32px;width:32px;font-size:1.15rem}
+.examples>div+div b{background:var(--yellow)}
+.settings{display:flex;flex-direction:column;justify-content:center}
+fieldset,legend{padding:0;border:0;margin:0;min-width:0}
+legend{font-size:1.4rem;font-weight:750;letter-spacing:-.5px}
+.durations{grid-template-columns:repeat(6,1fr);gap:9px;margin-top:16px}
+.durations label{grid-column:span 2}
+.durations label:nth-child(n+4){grid-column:span 3}
+#intervalHint{text-align:left;color:var(--green);font-weight:600}
+.graphScroll{overflow-x:auto}
+.graph{min-width:calc(var(--bins) * 32px)}
+.session .row{flex-wrap:wrap}
+.durations label{position:relative;cursor:pointer;text-align:center;padding:14px 2px;border:1px solid var(--border);font-weight:650;border-radius:10px}
+.durations input{position:absolute;opacity:0}
+.durations label:has(:checked){color:var(--green);background:var(--mint);box-shadow:inset 0 0 0 1px var(--green);border-color:var(--green)}
+.durations label:has(:focus-visible){outline:3px solid #4182e8;outline-offset:3px}
+.settings p{color:var(--muted);margin:24px 0}
+.settings span{text-align:center;margin-top:12px}
+.session{max-width:720px;margin:auto;text-align:center;font-variant-numeric:tabular-nums}
+.problem{padding:32px 0;border-radius:16px;color:#a7ebd6;font-weight:600}
+#sum{font-size:clamp(4rem,12vw,7rem);line-height:1.3;color:white;font-weight:750}
+.keys{margin:18px 0}
+.keys button{font-size:2.25rem;font-weight:750;padding:20px 0;touch-action:manipulation;user-select:none}
+.keys button:active{background:var(--mint)}
+#stop{margin:12px auto 0}
+.result,.reviewHead,#last .panel,.chartHead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px}
+.result{padding:26px 32px;border-radius:18px;margin:18px 0}
+.result b{font-size:2.05rem;display:block;line-height:1.4}
+.result div:first-child b{color:#ffcf75}
+.result small{display:block;color:#cde5ef;font-size:.9rem}
+.reviewHead h1{font-size:2rem;letter-spacing:-1px;margin:0 0 3px}
+#last .panel{margin-top:20px}
+.chartHead .flex{font-size:.9rem}
+.key:before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--green);margin-right:6px}
+.key.err:before,.miss{background:#df744e}
+.graph{display:flex;align-items:end;height:174px;margin:38px 0 44px;border-bottom:1px solid var(--border);background:repeating-linear-gradient(to top,#e9f0f4 0 1px,transparent 1px 25%)}
+.column{height:100%;flex:1;display:flex;justify-content:center;align-items:end;position:relative;font-size:.875rem}
+.column>span{position:absolute;top:calc(100% + 7px);color:var(--muted)}
+.stack{width:58%;max-width:58px;position:relative;background:var(--green);border-radius:5px 5px 0 0}
+.stack b{position:absolute;bottom:calc(100% + 4px);text-align:center;width:100%;left:0}
+.miss{border-radius:5px 5px 0 0}
+.tableWrap{margin-top:14px}
+@media(max-width:810px){
+ .parityIntro{grid-template-columns:1fr}
+ .examples{margin-top:18px}
+ .guide,.settings{padding:24px}
+ .settings p{margin:16px 0}
+ .result{display:grid;grid-template-columns:1fr 1fr}
+}
+@media(max-width:580px){
+ .guide,.settings,.panel,.result{padding:17px}
+ .examples{gap:10px}.examples>div{padding:10px}
+ .examples div div{margin-top:6px;gap:6px}
+ .durations label,.guide p{font-size:1rem}
+ .keys button{font-size:2rem;padding:16px 0}
+ #answered{font-size:.88rem}
+ .result b{font-size:1.6rem}
+ .reviewHead button,#last button{width:100%}
+ .column{font-size:.8rem}.stack{width:72%}
+}
+.journal{margin-top:20px}
+.journalTitle,.historyHeader,.current{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+.journalTitle,.historyHeader{justify-content:space-between}
+.journalTitle select{max-width:180px;margin:0;font-size:.91rem}
+.journalContent>p{margin-top:8px}
+.trends{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0 24px}
+.trend{--series:var(--green);border:1px solid var(--border);padding:18px 20px 8px;border-radius:14px;min-width:0}
+.trend.accuracy{--series:#2459a0}
+.trend h3{color:var(--series)}
+.current{gap:4px 8px;font-size:.92rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.current b{font-size:1.68rem;color:var(--ink)}
+.change{margin-left:auto;font-size:.86rem;color:var(--series);font-weight:650}
+.trendScroll{overflow-x:auto;scrollbar-width:thin}
+.trendPlot{position:relative;height:125px;margin:40px 30px 42px 54px;color:var(--series);font-size:.81rem;line-height:1.15;font-variant-numeric:tabular-nums}
+.trendLine{position:absolute;left:0;right:0;border-top:1px dashed var(--border)}
+.trendLine span{position:absolute;right:calc(100% + 10px);transform:translateY(-54%);color:var(--muted)}
+.trendPlot svg{position:absolute;inset:0;overflow:visible}
+.trendDot,.sessionTick,.noPoint{position:absolute;transform:translate(-50%,-50%)}
+.trendDot{width:11px;height:11px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 1px var(--series);background:var(--series)}
+.trendDot b{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:white;padding:1px 2px;border-radius:4px}
+.sessionTick{top:calc(100% + 23px);color:var(--muted)}
+.noPoint{top:50%;background:white;color:var(--muted)}
+.historyHeader h3 span,.journal td small{color:var(--muted)}
+.journal td small{display:block}
+.journal .tableWrap{max-height:360px}
+.journal th,.journal td{text-align:right}
+.journal :is(th,td):nth-child(-n+3){text-align:left}
+@media(max-width:900px){.trends{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:580px){.journalTitle select{max-width:none}.trend{padding:12px}.trends{gap:12px}.trendPlot{height:115px}.change{margin-left:0}}

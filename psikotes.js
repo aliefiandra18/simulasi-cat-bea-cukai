@@ -1,0 +1,284 @@
+'use strict';
+const topics = [
+  ['Ketelitian dan konsentrasi','Cocokkan data segel, cari nomor ganda, dan periksa rekap.'],
+  ['Penalaran angka','Hitung rasio, laju kerja, selisih, dan pola deret.'],
+  ['Verbal, logika, dan instruksi','Uji makna kata, kesimpulan, dan urutan tindakan.'],
+  ['Pola visual dan ruang','Lengkapi matriks, baca denah, dan bayangkan rotasi.'],
+  ['Kepribadian dan kebiasaan kerja','Refleksikan cara kerja, komunikasi, dan respons saat tertekan.']
+];
+function shuffle(items) {
+  const result = [...items];
+  for(let i=result.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [result[i],result[j]]=[result[j],result[i]];
+  }
+  return result;
+}
+// Satu dek mencakup 50 soal dalam satu bagian. Blok berisi 5 soal
+// agar paket 5 dan 10 soal dapat bergantian memakai dek yang sama.
+const rotationKey='ruangCAT.psikotes.rotasi.v1';
+let rotation=bankPs.map(()=>({deck:[],cursor:0}));
+function readRotation(){
+  try{
+    const data=JSON.parse(localStorage.getItem(rotationKey));
+    if(!Array.isArray(data)||data.length!==bankPs.length)return;
+    rotation=data.map((r,t)=>{
+      const size=bankPs[t].length;
+      return r && Array.isArray(r.deck) && r.deck.length===size &&
+        new Set(r.deck).size===size && r.deck.every(i=>Number.isInteger(i)&&i>=0&&i<size) &&
+        Number.isInteger(r.cursor)&&r.cursor>=0&&r.cursor<=size&&r.cursor%5===0
+        ?r:{deck:[],cursor:0};
+    });
+  }catch{warning();}
+}
+function newDeck(pool,previous,avoid){
+  const byGroup=new Map();
+  pool.forEach((q,i)=>{
+    if(!byGroup.has(q.group))byGroup.set(q.group,[]);
+    byGroup.get(q.group).push(i);
+  });
+  const order=[];
+  let prevGroups=new Set(previous.slice(-5).map(i=>pool[i].group));
+  // Pisahkan variasi satu pola, termasuk ketika satu paket melintasi dua putaran.
+  for(let block=0;block<pool.length/5;block++){
+    const picked=new Set();
+    const available=shuffle([...byGroup.keys()]).filter(name=>!prevGroups.has(name))
+      .sort((a,b)=>byGroup.get(b).length-byGroup.get(a).length);
+    for(const name of available){
+      const ids=byGroup.get(name);
+      if(!ids.length)continue;
+      const allowed=ids.filter(id=>block>=3||!avoid.has(id));
+      if(!allowed.length)continue;
+      const id=allowed[Math.floor(Math.random()*allowed.length)];
+      picked.add(name);
+      order.push(id);
+      ids.splice(ids.indexOf(id),1);
+      if(picked.size===5)break;
+    }
+    if(picked.size!==5)return null;
+    prevGroups=picked;
+  }
+  return order;
+}
+function draw(topic,size){
+  const pool=bankPs[topic],state=rotation[topic],picked=[];
+  while(picked.length<size){
+    if(state.cursor===state.deck.length){
+      const legacy=new Set((session?.items??[]).filter(q=>q.topic===topic).map(q=>q.prompt));
+      const avoid=new Set(state.deck.slice(-10));
+      pool.forEach((q,i)=>{if(legacy.has(q.prompt))avoid.add(i);});
+      let next;
+      for(let attempt=0;attempt<20&&!next;attempt++)next=newDeck(pool,state.deck,avoid);
+      // Bila data lama tidak seimbang, utamakan menghindari soal yang baru tampil.
+      if(!next){
+        const all=shuffle(pool.map((_,i)=>i));
+        next=[...all.filter(i=>!avoid.has(i)),...all.filter(i=>avoid.has(i))];
+      }
+      state.deck=next;
+      state.cursor=0;
+    }
+    picked.push(...shuffle(state.deck.slice(state.cursor,state.cursor+5)));
+    state.cursor+=5;
+  }
+  return picked.map(id=>{
+    const q=pool[id];
+    if(q.key===null)return {...q,options:[...q.options]};
+    const options=shuffle(q.options);
+    return {...q,options,key:options.indexOf(q.options[q.key])};
+  });
+}
+function build(selected){
+  readRotation();
+  const size=selected===-2?10:5;
+  const items=(selected<0?[0,1,2,3,4]:[selected]).flatMap(topic=>draw(topic,size));
+  try{localStorage.setItem(rotationKey,JSON.stringify(rotation));}catch{warning();}
+  return items;
+}
+
+const storageKey='ruangCAT.psikotes.v1';
+const view=document.querySelector('#view');
+const tools=document.querySelector('#tools');
+const dialog=document.querySelector('#dialog');
+let session;
+let mode=-1;
+function warning(){
+  document.querySelector('#warning').textContent='Penyimpanan browser tidak tersedia. Jika halaman ditutup, sesi dan urutan soal bisa hilang.';
+}
+function save(){
+  try{ localStorage.setItem(storageKey,JSON.stringify(session)); }catch{ warning(); }
+}
+function menu(){
+  tools.innerHTML=session?.done?'<button data-action="review">Hasil terakhir</button>':'';
+  view.innerHTML=`<section class="hero"><img src="pelabuhan.svg" alt=""><div class="heroText">
+    <div class="kicker">BEA CUKAI · SMA / SEDERAJAT</div>
+    <h1>Psikotes</h1>
+    <p>Petugas Lalu Lintas Barang Impor, Ekspor, dan Barang Kena Cukai</p>
+    <div class="psStart"><button class="gold" data-action="start" data-index="-2">Latihan lengkap</button>
+    <button class="psShort" data-action="start" data-index="-1">Latihan singkat</button>
+    <span>50 soal · 30 menit</span><span>25 soal · 15 menit</span></div></div></section>
+    <section class="psSections"><div class="row" style="flex-wrap:wrap"><h2>Latihan per bagian</h2><a href="#psProgress">Grafik dan riwayat</a></div>
+    <p class="muted">5 soal · 3 menit per bagian</p>
+    <div class="psRotation"><strong>250 soal</strong><span>Ada 50 soal per bagian. Semua paket memakai bank yang sama. Soal tidak diulang sampai 50 soal di bagian itu terpakai. Urutan tersimpan di browser ini.</span></div>
+    <div class="practiceList">${topics.map(([name,hint],i)=>`<button data-action="start" data-index="${i}">${name}<span class="muted">${hint}</span></button>`).join('')}
+      <a class="koranLink" href="tes-koran.html">Tes Koran<span class="muted">Latihan terpisah · Pilih 1–15 menit dan pantau konsistensi tiap interval.</span></a>
+    </div></section>
+    <section id="psProgress" class="panel"></section>
+    <div class="psContext"><h3>Tentang latihan ini</h3>
+    <p>Soal disusun untuk latihan mandiri dengan konteks pelayanan dan pengawasan barang. Lima bagian, waktu, dan cara penilaian adalah rancangan latihan. Rincian soal resmi untuk jabatan ini belum terverifikasi.</p>
+    <p>Skor hanya mencakup soal objektif. Jawaban kepribadian digunakan untuk refleksi. Hasil latihan tidak menentukan kelulusan seleksi.</p>
+    <a href="https://www.beacukai.go.id/faq-cpns-2026" target="_blank" rel="noopener">FAQ rekrutmen DJBC 2026</a> · <a href="https://rekrutmen.kemenkeu.go.id/api/Pengumuman/DokumenPengumuman/fc64ddd7-7a0d-40a1-9f47-07e5f11396ef#page=8" target="_blank" rel="noopener">Pengumuman Kemenkeu, hlm. 8</a></div>
+    <footer>Timer tetap berjalan saat halaman ditutup. Riwayat nilai tersimpan di browser ini. Pembahasan lengkap tersedia untuk sesi terakhir.</footer>`;
+  progressPs.mount();
+  window.scrollTo(0,0);
+}
+function start(selected){
+  mode=selected;
+  const items=build(mode);
+  const startTime=Date.now();
+  session={items,mode,startTime,deadline:startTime+items.length*36000,answers:items.map(()=>null),index:0,done:false};
+  save();
+  render();
+  window.scrollTo(0,0);
+}
+function status(i){
+  const item=session.items[i], answer=session.answers[i];
+  if(answer===null)return 'Kosong';
+  if(item.key===null)return 'Diisi';
+  return item.key===answer?'Benar':'Salah';
+}
+function result(){
+  const {items,answers}=session;
+  const total=items.filter(q=>q.key!==null).length;
+  const right=items.filter((_,i)=>status(i)==='Benar').length;
+  const blank=answers.filter(x=>x===null).length;
+  const details=topics.map(([name],topic)=>{
+    const indices=items.map((q,i)=>q.topic===topic?i:-1).filter(i=>i>=0);
+    if(!indices.length)return '';
+    const value=indices.filter(i=>status(i)===(topic===4?'Diisi':'Benar')).length;
+    return `<button data-action="jump" data-index="${indices[0]}" aria-pressed="${items[session.index].topic===topic}">${name}<span class="muted">${value} dari ${indices.length} ${topic===4?'diisi · refleksi':'benar'}</span></button>`;
+  }).join('');
+  return `<section class="panel psReview"><div class="row"><h2>${total?'Skor latihan · '+right+' / '+total+' ('+(100*right/total).toLocaleString('id-ID',{maximumFractionDigits:1})+'%)':'Refleksi kebiasaan kerja'}</h2><button data-action="menu">Pilih latihan</button></div>
+    <p>${session.timeout?'Waktu habis. ':''}${answers.length-blank} terjawab · ${blank} kosong · Durasi ${clock(session.end-session.startTime)}</p>
+    ${items.some(q=>q.key===null)?'<p class="muted">Jawaban kepribadian hanya digunakan untuk refleksi dan tidak dihitung dalam skor.</p>':''}
+    <div class="practiceList">${details}</div><div class="psQuick"><a href="#psProgress">Grafik dan riwayat</a><a href="#question">Lihat pembahasan</a></div></section>`;
+}
+function panel(){
+  const {items,index,answers,done}=session;
+  const q=items[index],answer=answers[index],reflection=q.key===null;
+  const choices=q.options.map((label,i)=>{
+    const selected=i===answer;
+    const content=`<span class="letter">${'ABCDE'[i]}</span><span class="${q.topic===0?'psCode':q.topic===3?'psVisual':''}">${label}</span>`;
+    if(!done)return `<button class="answer ${selected?'selected':''}" data-action="pick" data-index="${i}" aria-pressed="${selected}">${content}</button>`;
+    if(reflection)return '';
+    return `<div class="answer feedback ${i===q.key?'correct':selected?'wrong':''}">${content}<small>${i===q.key?'Kunci ':''}${selected?'Jawabanmu':''}</small></div>`;
+  }).join('');
+  return `<h2>${done?'Pembahasan':'Soal'} ${index+1} <span>/ ${items.length}</span></h2>
+    <p class="muted">${topics[q.topic][0]}</p>
+    ${reflection&&!done?'<p class="psNote">Pilih sesuai kebiasaanmu sehari-hari. Bagian ini tidak memiliki jawaban benar atau salah.</p>':''}
+    <div class="prompt">${q.prompt}</div>
+    ${done?`<h3 style="margin-bottom:12px">${reflection?'Pilihanmu · '+(q.options[answer]??'Kosong'):status(index)}</h3>`:''}
+    ${choices}
+    ${done?`<div class="psNote"><b>${reflection?'Bahan refleksi':'Cara menjawab'}</b><p>${q.reason}</p></div>`:''}
+    <div class="navbox"><button data-action="jump" data-index="${index-1}" ${index===0?'disabled':''}>Sebelumnya</button>
+    ${index<items.length-1?`<button class="primary" data-action="jump" data-index="${index+1}">Selanjutnya</button>`:done?'<button class="primary" data-action="menu">Pilih latihan</button>':'<button class="primary" data-action="ask">Selesai</button>'}</div>`;
+}
+function navigation(){
+  const {items,answers,index,done}=session;
+  const buttons=items.map((q,i)=>{
+    const state=done?status(i):answers[i]===null?'Kosong':'Diisi';
+    const color={Benar:'correct',Salah:'wrong',Diisi:'answered',Kosong:''}[state];
+    return `<button class="num ${color} ${i===index?'current':''}" aria-label="Soal ${i+1}, ${state}" data-action="jump" data-index="${i}">${i+1}</button>`;
+  }).join('');
+  const currentTopic=items[index].topic;
+  const topicNav=items.length>10?`<div class="psJump">${topics.map(([name],t)=>{
+    const first=items.findIndex(q=>q.topic===t);
+    if(first<0)return '';
+    const section=items.filter(q=>q.topic===t);
+    const answered=items.filter((q,i)=>q.topic===t&&answers[i]!==null).length;
+    return `<button data-action="jump" data-index="${first}" aria-pressed="${currentTopic===t}">${['Ketelitian','Angka','Verbal dan logika','Visual dan ruang','Kepribadian'][t]} <span>${answered}/${section.length}</span></button>`;
+  }).join('')}</div>`:'';
+  return `<h3>${done?'Pilih pembahasan':'Navigasi soal'}</h3><p class="muted">${answers.filter(a=>a!==null).length} dari ${items.length} terjawab</p>
+    ${topicNav}<div class="psGrid ${items.length>25?'psLarge':''}">${buttons}</div>${done?'<button data-action="repeat">Ulangi latihan</button>':'<button data-action="ask">Selesaikan latihan</button>'}`;
+}
+function render(){
+  tools.innerHTML=session.done?'<button data-action="menu">Menu Psikotes</button>':'<div id="timer" role="timer" aria-label="Sisa waktu"></div><button data-action="ask">Selesai</button>';
+  const existing=document.querySelector('#psProgress');
+  view.innerHTML=(session.done?result()+'<section id="psProgress" class="panel"></section>':'')+`<div class="exam"><section id="question" class="panel question" style="scroll-margin-top:88px">${panel()}</section><aside class="panel">${navigation()}</aside></div>`;
+  if(session.done){
+    if(existing?.dataset?.ready==='review')document.querySelector('#psProgress').replaceWith(existing);
+    else {
+      progressPs.mount();
+      document.querySelector('#psProgress').dataset.ready='review';
+    }
+  }
+  tick();
+}
+function clock(ms){
+  const seconds=Math.ceil(ms/1000);
+  return [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+}
+function finish(){
+  if(session.done)return;
+  dialog.close();
+  session.done=true;
+  session.timeout=Date.now()>=session.deadline;
+  session.end=Math.min(Date.now(),session.deadline);
+  session.index=0;
+  progressPs.reset();
+  progressPs.record(session);
+  save();
+  render();
+  window.scrollTo(0,0);
+}
+function tick(){
+  if(!session||session.done)return;
+  const remaining=session.deadline-Date.now();
+  if(remaining<=0)return finish();
+  const timer=document.querySelector('#timer');
+  timer.textContent=clock(remaining);
+  timer.classList.toggle('late',remaining<=30000);
+}
+function confirmAction(repeat){
+  const blank=session.answers.filter(a=>a===null).length;
+  dialog.innerHTML=`<h2 id="dialogTitle">${repeat?'Ulangi latihan?':'Akhiri latihan?'}</h2>
+    <p>${repeat?'Paket berikutnya memakai soal berbeda. Nilai tetap tersimpan, tetapi pembahasan ini akan diganti.':blank+' soal masih kosong. Setelah selesai, jawaban dikunci.'}</p>
+    <div class="flex"><button data-action="cancel">Kembali</button><button class="primary" data-action="${repeat?'restart':'finish'}">${repeat?'Mulai lagi':'Lihat hasil'}</button></div>`;
+  dialog.showModal();
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-action]');
+  if(!button)return;
+  if(session&&!session.done&&Date.now()>=session.deadline)return finish();
+  const index=Number(button.dataset.index??-1);
+  switch(button.dataset.action){
+    case 'start': return start(index);
+    case 'menu': return menu();
+    case 'review': return render();
+    case 'pick':
+      session.answers[session.index]=index;
+      save();
+      document.querySelectorAll('.answer').forEach((option,i)=>{
+        option.classList.toggle('selected',i===index);
+        option.setAttribute('aria-pressed',String(i===index));
+      });
+      document.querySelector('aside').innerHTML=navigation();
+      break;
+    case 'jump':
+      session.index=index;
+      save();
+      render();
+      document.querySelector('#question').scrollIntoView();
+      break;
+    case 'ask': return confirmAction(false);
+    case 'repeat': return confirmAction(true);
+    case 'restart': dialog.close(); return start(session.mode);
+    case 'cancel': return dialog.close();
+    case 'finish': return finish();
+  }
+});
+try{session=JSON.parse(localStorage.getItem(storageKey));}catch{warning();}
+if(session?.done)progressPs.record(session);
+if(session?.items?.length)render();
+else menu();
+setInterval(tick,500);
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});

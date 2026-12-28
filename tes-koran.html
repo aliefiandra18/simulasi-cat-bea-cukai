@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruang CAT • Tes Koran</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tes-koran.css?v=3">
+<script defer src="tes-koran.js?v=3"></script>
+
+
+</head>
+<body>
+<header>
+ <div class="wrap row">
+ <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#006b65"/><path d="M7 12 18 6 29 12 18 18Z" fill="#fff"/><path d="m8 18 10 6 10-6M8 24l10 6 10-6" stroke="#abf2d9" fill="none" stroke-width="2.6" stroke-linecap="round"/></svg>Ruang CAT</div>
+ <div id="tools" class="flex"></div>
+ </div>
+</header>
+<nav class="modes wrap" aria-label="Jenis simulasi"><a href="./">SKB CAT</a><a href="psikotes.html">Psikotes</a><a aria-current="page" href="tes-koran.html">Tes Koran</a></nav>
+<div id="warning" role="status"></div>
+<main class="wrap" id="view"></main>
+<dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+<template id="setup">
+<section class="parityIntro">
+ <div class="guide">
+  <div class="kicker">PSIKOTES · KETELITIAN</div>
+  <h1>Tes Koran</h1>
+  <p>Jumlahkan dua angka yang muncul. Tekan <b>0</b> jika hasilnya genap atau <b>1</b> jika ganjil.</p>
+  <div class="examples">
+   <div><strong>7 + 5 <span>= 12</span></strong><div><b>0</b> Genap</div></div>
+   <div><strong>6 + 3 <span>= 9</span></strong><div><b>1</b> Ganjil</div></div>
+  </div>
+ </div>
+ <form class="settings">
+  <fieldset><legend>Durasi latihan</legend>
+  <div class="durations">
+   <label><input type="radio" name="minutes" value="1" checked>1 menit</label>
+   <label><input type="radio" name="minutes" value="3">3 menit</label>
+   <label><input type="radio" name="minutes" value="5">5 menit</label>
+   <label><input type="radio" name="minutes" value="10">10 menit</label>
+   <label><input type="radio" name="minutes" value="15">15 menit</label>
+  </div>
+  <span class="muted" id="intervalHint" aria-live="polite"></span></fieldset>
+  <p>Setiap jawaban langsung membuka soal acak berikutnya. Kerjakan sebanyak mungkin sampai waktu habis.</p>
+  <button class="gold" type="submit">Mulai latihan</button>
+  <span class="muted">Gunakan keyboard atau tombol di layar.</span>
+ </form>
+</section>
+<div id="last"></div>
+</template>
+<template id="run">
+<section class="session panel">
+ <div class="row"><h2>Tes Koran</h2><span id="answered"></span></div>
+ <div class="bar"><div id="remaining"></div></div>
+ <div class="problem"><span id="number"></span><div id="sum" aria-live="polite" aria-atomic="true"></div></div>
+ <div class="keys"><button data-choice="0">0</button><button data-choice="1">1</button></div>
+ <p class="muted">Tekan 0 atau 1 di keyboard, atau pilih tombol di atas.</p>
+ <button class="plain" id="stop">Akhiri latihan</button>
+</section>
+</template>
+<noscript>Aktifkan JavaScript untuk memulai latihan.</noscript></body></html>
