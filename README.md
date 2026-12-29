@@ -8,7 +8,7 @@ Aplikasi web untuk berlatih SKB CAT, psikotes, dan Tes Koran secara mandiri. Mat
 
 | Modul | Isi | Waktu |
 | --- | --- | --- |
-| SKB CAT | 100 soal dari bank 1.000 soal, mencakup 10 topik | 90 menit |
+| SKB CAT | 100 soal dari bank 1.200 soal, mencakup 10 topik | 90 menit |
 | Psikotes | 50 soal lengkap, 25 soal singkat, atau 5 soal per bagian | 30, 15, atau 3 menit |
 | Tes Koran | Penjumlahan dua angka acak dengan jawaban 0 untuk genap dan 1 untuk ganjil | 1, 3, 5, 10, atau 15 menit |
 
@@ -62,8 +62,14 @@ node bank/test.cjs
 
 ### Bank SKB CAT
 
-Setiap sesi memuat 10 soal per topik, terdiri atas 5 soal dari bank awal dan 5 dari tambahan. Satu kelompok kasus hanya muncul sekali dalam satu sesi. Soal dan pilihan A–D diacak. Satu putaran mencakup seluruh 1.000 soal dalam 10 sesi tanpa mengulang ID jika data situs tetap tersimpan di browser yang sama. Sesi lama tetap bisa diselesaikan. Putaran baru dimulai saat pengguna memulai latihan berikutnya setelah pembaruan.
+Setiap sesi mengambil 100 soal acak (10 per topik) selama 90 menit. Dalam satu putaran 12 sesi lengkap, seluruh 1.200 soal muncul satu kali. Ada 100 berkas studi kasus baru, masing-masing dengan dua pertanyaan berurutan yang dinilai terpisah. Setiap sesi memuat 8 atau 9 berkas baru, di samping soal lama yang juga mencakup studi kasus. Variasi skenario dapat melatih konsep yang sama.
 
+Sesi dan riwayat sebelum pembaruan tetap bisa dibuka. Setelah pembaruan, latihan baru memulai putaran 12 sesi di browser yang sama. Jangan hapus data situs jika ingin melanjutkan rotasi.
+
+Buka **Kamus SKB** di beranda tanpa timer. Selama ujian, pilih **Istilah soal** untuk melihat arti istilah di soal atau opsi tanpa menghentikan waktu. Setelah ujian, daftar ikut mencakup istilah dari pembahasan. Pencarian menerima singkatan, kepanjangan, dan terjemahan.
+
+- `bank/lapangan.js` menambahkan 200 soal studi kasus beserta kunci dan alasan tiap opsi. Urutan pasangan dan ID perlu dipertahankan.
+- `bank/istilah.js` memuat kamus dan pencocokan istilah. `bank/belajar.css` mengatur tampilan berkas dan kamus.
 - `soal.js` menyimpan 500 soal awal. Pertahankan urutan untuk menjaga kecocokan sesi tersimpan.
 - `bank/kasus.js` menambahkan 500 soal melalui kasus tunggal, analisis dua situasi dan variasi data hitungan. Setiap opsi memiliki alasan. Urutan data menentukan ID, jadi jangan mengubah urutannya.
 - `bank/acak.js` mengatur pengambilan soal dan rotasi. Jalankan `node bank/test-skb.cjs` dari direktori utama untuk memeriksa bank, kunci, pembahasan dan rotasi.

@@ -1,5 +1,4 @@
 'use strict';
-// ID adalah posisi tetap dalam bank. Satu topik berisi 50 soal awal dan 50 soal tambahan.
 function shuffled(values){
  const result=values.slice();
  for(let i=result.length-1;i>0;i--){
@@ -9,28 +8,41 @@ function shuffled(values){
  return result;
 }
 
+// 12 sesi. Tiap topik mendapat satu berkas dua soal pada 10 sesi.
+// Dua sesi sisanya diisi soal tunggal. Giliran ini digeser antartopik.
 function drawBank(bank,previous){
  const byTopic=new Map();
  const last=new Set(previous?.order ?? []);
- const used=new Set(previous?.used ?? []);
- bank.forEach(({topic,family},id)=>{
-  if(!byTopic.has(topic))byTopic.set(topic,[new Map(),new Map()]);
-  const section=byTopic.get(topic)[family<10?0:1];
-  if(!section.has(family))section.set(family,[]);
-  if(!used.has(id))section.get(family).push(id);
+ const used=new Set(previous?.rotationSize===bank.length?previous.used:[]);
+ const round=used.size/100;
+ bank.forEach(({topic,family,caseId},id)=>{
+   if(used.has(id))return;
+   if(!byTopic.has(topic))byTopic.set(topic,[new Map(),new Map(),new Map()]);
+   const section=byTopic.get(topic)[caseId!==undefined?2:family<10?0:1];
+   const key=caseId??family;
+   if(!section.has(key))section.set(key,[]);
+   section.get(key).push(id);
  });
- const picked=[];
- for(const sections of byTopic.values()){
-  for(const section of sections){
-   // Seimbangkan sisa varian agar tiap putaran habis tepat pada sesi kesepuluh.
-   const groups=shuffled([...section.values()]).sort((a,b)=>b.length-a.length);
-   for(const group of groups.slice(0,5)){
-    const pool=group.filter(id=>!last.has(id));
-    if(!pool.length)throw new Error('Rotasi soal tidak valid');
-    picked.push(pool[Math.floor(Math.random()*pool.length)]);
+ const blocks=[];
+ // Urutan topik harus tetap, sekalipun soal awal suatu topik sudah ditarik.
+ const topics=[...new Set(bank.map(q=>q.topic))];
+ topics.forEach((topic,t)=>{
+   const [early,later,cases]=byTopic.get(topic);
+   const withCase=round%6!==t%6;
+   if(withCase){
+     const eligible=[...cases.values()].filter(ids=>ids.every(id=>!last.has(id)));
+     blocks.push(shuffled(eligible)[0]);
    }
-  }
- }
- const seen=[...used,...picked];
- return {order:shuffled(picked),used:seen.length===bank.length?[]:seen};
+   for(const section of [early,later]){
+     const groups=shuffled([...section.values()]).sort((a,b)=>b.length-a.length);
+     for(const group of groups.slice(0,withCase?4:5)){
+       const pool=group.filter(id=>!last.has(id));
+       blocks.push([pool[Math.floor(Math.random()*pool.length)]]);
+     }
+   }
+ });
+ const order=shuffled(blocks).flat();
+ if(order.length!==100||order.some(id=>!bank[id]))throw Error('Rotasi soal tidak valid');
+ const seen=[...used,...order];
+ return {order,used:seen.length===bank.length?[]:seen};
 }

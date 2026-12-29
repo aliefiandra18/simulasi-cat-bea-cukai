@@ -1,0 +1,28 @@
+.studyActions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.studyActions .dictionary{background:#0c3a51;color:white;border:1px solid #98b5c4;min-height:52px;padding:12px 20px;font-size:1rem}
+.studyActions .dictionary:hover{background:#174e63;border-color:#fff}
+.dossier{border-left:4px solid var(--green);border-radius:0 12px 12px 0;background:#edf7f5;padding:18px 20px;margin-top:22px}
+.dossier small{display:block;font-weight:700;letter-spacing:.6px;color:var(--green);margin-bottom:5px}
+.dossier p{margin-top:8px;line-height:1.65}
+.termsBar{margin:-6px 0 18px;padding:9px 12px;display:flex;width:100%;background:#f3f7fa;text-align:left;justify-content:flex-start;gap:9px;color:var(--green);font-size:.9rem}
+.termsBar svg,.termsBar b{flex:none}
+.termsBar span:not(.seeTerms){color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:450;min-width:0}
+.seeTerms{margin-left:auto}
+dialog.glossary{width:min(94vw,625px);max-height:90dvh;padding:22px}
+dialog.glossary[open]{display:flex;flex-direction:column;gap:12px}
+.termHint,.termTools{color:var(--muted);font-size:.92rem}
+.termTools{min-height:28px}
+.termTools button{min-height:32px;padding:4px}
+#termSearch{font:inherit;color:var(--ink);padding:12px 14px;width:100%;border-radius:10px;border:1px solid #9ab4c0}
+#termResults{max-height:53dvh;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--border);padding-right:8px;overflow-wrap:anywhere}
+#termResults article{padding:16px 0}
+#termResults article+article{border-top:1px solid var(--border)}
+#termResults h3{color:var(--green);font-size:1.12rem}
+#termResults strong{display:block;margin-top:3px}
+#termResults article p{margin:4px 0 0}
+@media(max-width:560px){
+ .studyActions{gap:9px}.studyActions .dictionary,.studyActions .gold{flex:auto;min-height:46px;font-size:.93rem;padding:10px 12px}
+ .termsBar{gap:6px;font-size:.84rem;padding:8px}.termsBar svg{display:none}
+ dialog.glossary{padding:16px;gap:8px}.dossier{padding:14px}
+}
+.studyActions .dictionary i{width:21px;height:21px;background:transparent;color:inherit}

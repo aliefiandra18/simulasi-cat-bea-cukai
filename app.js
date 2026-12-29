@@ -1,5 +1,6 @@
 'use strict';
 const icons={
+ book:'<path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>',
  list:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M11 8h6m-6 4h6m-6 4h6M7 8h.2M7 12h.2M7 16h.2"/>',
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
  award:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3q0 6 5 6m9-6h4q0 6-5 6m-4 2v6m-4 0h8"/>',
@@ -31,7 +32,7 @@ function createSession(start,previous){
   options[id]=next;
  }
  return {
-  start,deadline:start+duration,order,used,options,
+  start,deadline:start+duration,order,used,rotationSize:questions.length,options,
   answers:indexes.map(()=>null),flags:indexes.map(()=>false),position:0,end:null
  };
 }
@@ -68,7 +69,7 @@ function read(){
 }
 let session=read();
 recordAttempt(session);
-dialog.addEventListener('close',()=>dialog.classList.remove('historyDialog'));
+dialog.addEventListener('close',()=>dialog.classList.remove('historyDialog','glossary'));
 let reviewIndex=0,filter='all',topic='';
 function save(){
  try{localStorage.setItem(key,JSON.stringify(session))}catch{noStorage()}
@@ -159,6 +160,39 @@ function reviewMap(list){
  <div class="grid">${grid(list,reviewIndex,true)}</div>
  <div class="legend"><span style="--dot:var(--green)">Benar</span><span style="--dot:var(--red)">Salah</span><span style="--dot:#c9d6df">Kosong</span></div>`;
 }
+function termsBar(q,done){
+ const matches=kamusSKB.relevant(q,done);
+ const names=matches.slice(0,3).map(e=>e.name).join(', ');
+ const more=matches.length>3?' +'+(matches.length-3):'';
+ return `<button class="termsBar" data-act="terms">${icon('book',19)}<b>${matches.length?'Istilah soal':'Kamus SKB'}</b>${names?'<span>'+names+more+'</span>':''}<span class="seeTerms">Buka</span></button>`;
+}
+function openGlossary(fromQuestion){
+ const active=session&&!session.end;
+ const current=session?.end?reviewIndex:session?.position;
+ const context=fromQuestion?kamusSKB.relevant(questionAt(session,current),!active):[];
+ const hint=active?'<div class="termHint">Waktu latihan tetap berjalan.</div>':'';
+ dialog.classList.add('glossary');
+ dialog.innerHTML=`<div class="row"><h2 id="dialogTitle">Kamus SKB</h2><button data-act="close">Tutup</button></div>
+ ${hint}<input type="search" id="termSearch" autocomplete="off" aria-label="Cari istilah atau kepanjangan" placeholder="Cari istilah, misalnya PIB atau invoice">
+ <div class="row termTools"><span role="status" id="termStatus"></span>${context.length?'<button class="plain" id="termScope"></button>':''}</div>
+ <div id="termResults" tabindex="0" role="region" aria-label="Daftar istilah"></div>`;
+ const input=$('#termSearch'),results=$('#termResults'),scope=$('#termScope');
+ let related=context.length>0;
+ function refresh(){
+  const query=input.value.trim();
+  const entries=query?kamusSKB.search(query):related?context:kamusSKB.entries;
+  $('#termStatus').textContent=query?entries.length+' hasil':related?entries.length+' istilah di soal ini':entries.length+' istilah';
+  if(scope)scope.textContent=related&&!query?'Semua istilah':'Istilah soal ini';
+  results.innerHTML=entries.map(e=>`<article><h3>${e.name}</h3><strong>${e.full}</strong><p>${e.meaning}</p></article>`).join('')||'<p>Tidak ditemukan. Coba kata yang lebih pendek.</p>';
+  results.scrollTop=0;
+ }
+ input.oninput=refresh;
+ if(scope)scope.onclick=()=>{related=input.value.trim()?true:!related;input.value='';refresh()};
+ refresh();
+ dialog.showModal();
+}
+
+
 function questionPanel(list,current,done){
  if(!list.length)return '<h2>Tidak ada soal dengan filter ini</h2><div class="sideEnd"><button data-act="resetFilter">Tampilkan semua pembahasan</button></div>';
  const q=questionAt(session,current);
@@ -175,7 +209,8 @@ function questionPanel(list,current,done){
  const flagButton=`<button data-act="flag" class="flag ${flag?'active':''}" aria-pressed="${flag}">${icon('flag',17)} Ragu-ragu</button>`;
  const result=done?`<p class="muted">${q.topic}${flag?' · Ditandai ragu-ragu':''}</p><h3>Jawabanmu ${choice===null?'kosong':letters[choice]} &nbsp; · &nbsp; Kunci ${letters[q.key]}</h3>`:'';
  return `<div class="row"><h2>Soal ${current+1} <span>/ 100</span></h2>${done?'':flagButton}</div>${result}
- <p class="prompt">${q.prompt}</p>${options}
+ ${q.story?`<section class="dossier"><small>STUDI KASUS · ${q.step+1} DARI 2</small><h3>${q.title}</h3><p>${q.story}</p></section>`:''}
+ <p class="prompt">${q.task||q.prompt}</p>${termsBar(q,done)}${options}
  ${done?`<a href="${q.ref}" target="_blank" rel="noopener noreferrer">Baca rujukan materi</a>`:''}
  <div class="navbox">
  <button data-act="prev" ${pos===0?'disabled':''}>Sebelumnya</button>
@@ -227,11 +262,13 @@ document.addEventListener('click',event=>{
  if(session&&!session.end&&Date.now()>=session.deadline){finish();return}
  switch(action){
  case 'history':openHistory();return;
+ case 'dictionary':openGlossary(false);return;
+ case 'terms':openGlossary(true);return;
  case 'help':
-  showModal('Panduan simulasi','<ul><li>Setiap sesi mengambil 100 soal secara acak dari 1.000 soal, masing-masing 10 soal per topik. Soal tidak berulang selama satu putaran 10 sesi di browser yang sama.</li><li>Timer dimulai saat kamu menekan Mulai simulasi. Urutan soal dan pilihan A–D tetap sama sampai sesi berakhir.</li><li>Pilih A–D, lalu tekan Selanjutnya. Klik nomor untuk berpindah langsung. Titik hijau pada nomor kuning berarti sudah dijawab.</li><li>Jawaban disimpan di browser ini. Waktu tetap berjalan saat tab ditutup.</li><li>Gunakan tarif dan kurs pada soal. Jika tidak disebutkan, gunakan ketentuan yang dirujuk dalam modul. Abaikan pembulatan dan pungutan tambahan.</li><li>Tekan Selesai untuk mengunci jawaban dan membuka hasil.</li></ul>',cancel);return;
+  showModal('Panduan simulasi','<ul><li>Setiap sesi mengambil 100 soal secara acak dari 1.200 soal, masing-masing 10 soal per topik. Soal tidak berulang selama satu putaran 12 sesi di browser yang sama.</li><li>Setiap studi kasus baru memiliki dua pertanyaan berurutan. Tombol Istilah soal menampilkan kepanjangan dan arti istilah. Waktu tetap berjalan saat kamus terbuka.</li><li>Timer dimulai saat kamu menekan Mulai simulasi. Urutan soal dan pilihan A–D tetap sama sampai sesi berakhir.</li><li>Pilih A–D, lalu tekan Selanjutnya. Klik nomor untuk berpindah langsung. Titik hijau pada nomor kuning berarti sudah dijawab.</li><li>Jawaban disimpan di browser ini. Waktu tetap berjalan saat tab ditutup.</li><li>Gunakan tarif dan kurs pada soal. Jika tidak disebutkan, gunakan ketentuan yang dirujuk dalam modul. Abaikan pembulatan dan pungutan tambahan.</li><li>Tekan Selesai untuk mengunci jawaban dan membuka hasil.</li></ul>',cancel);return;
  case 'close':dialog.close();return;
  case 'again':
-  showModal('Ulangi latihan?', '<p>Skor saat ini tetap ada di riwayat. Pembahasan sesi ini akan diganti. Sistem akan memilih 100 soal acak dari bank 1.000 soal dan mengacak pilihan A–D. Waktu latihan kembali ke 90 menit.</p>',cancel+'<button data-act="start" class="primary">Mulai lagi</button>');return;
+  showModal('Ulangi latihan?', '<p>Skor saat ini tetap ada di riwayat. Pembahasan sesi ini akan diganti. Sistem akan memilih 100 soal acak dari bank 1.200 soal dan mengacak pilihan A–D. Waktu latihan kembali ke 90 menit.</p>',cancel+'<button data-act="start" class="primary">Mulai lagi</button>');return;
  case 'start':
   dialog.close();
   session=createSession(Date.now(),session);
