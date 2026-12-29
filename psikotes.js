@@ -14,7 +14,7 @@ function shuffle(items) {
   }
   return result;
 }
-// Paket lengkap dan paket pendek memakai dua rotasi terpisah.
+// Paket lengkap dan latihan per bagian memakai dua rotasi terpisah.
 const fullKey='ruangCAT.psikotes.lengkap.v2';
 const shortKey='ruangCAT.psikotes.singkat.v2';
 function loadDecks(full){
@@ -101,7 +101,7 @@ const view=document.querySelector('#view');
 const tools=document.querySelector('#tools');
 const dialog=document.querySelector('#dialog');
 let session;
-let mode=-1;
+
 function warning(){
   document.querySelector('#warning').textContent='Penyimpanan browser tidak tersedia. Jika halaman ditutup, sesi dan urutan soal bisa hilang.';
 }
@@ -115,14 +115,13 @@ function menu(){
   tools.innerHTML=session?.done?'<button data-action="review">Hasil terakhir</button>':'';
   view.innerHTML=`<section class="hero"><img src="pelabuhan.svg" alt=""><div class="heroText">
     <div class="kicker">BEA CUKAI · SMA / SEDERAJAT</div>
-    <h1>Psikotes</h1>
+    <h1>Simulasi Psikotes</h1>
     <p>Petugas Lalu Lintas Barang Impor, Ekspor, dan Barang Kena Cukai</p>
     <div class="psStart"><button class="gold" data-action="start" data-index="-2">Latihan lengkap</button>
-    <button class="psShort" data-action="start" data-index="-1">Latihan singkat</button>
-    <span>50 soal · 30 menit</span><span>25 soal · 15 menit</span></div></div></section>
+    <span>50 soal · 30 menit</span></div></div></section>
     <section class="psSections"><div class="row" style="flex-wrap:wrap"><h2>Latihan per bagian</h2><a href="#psProgress">Grafik dan riwayat</a></div>
     <p class="muted">5 soal · 3 menit per bagian</p>
-    <div class="psRotation"><strong>${bankSize.toLocaleString('id-ID')} soal</strong><span>Latihan lengkap berikutnya · sesi ${next} dari ${sectionSize/10}. Setiap sesi berisi 10 dari ${sectionSize} soal per bagian tanpa pengulangan dalam satu putaran di browser ini. Latihan singkat dan per bagian punya rotasi terpisah dari latihan lengkap.</span></div>
+    <div class="psRotation"><strong>${bankSize.toLocaleString('id-ID')} soal</strong><span>Latihan lengkap berikutnya · sesi ${next} dari ${sectionSize/10}. Setiap sesi berisi 10 dari ${sectionSize} soal per bagian tanpa pengulangan dalam satu putaran di browser ini. Latihan per bagian punya rotasi terpisah dari latihan lengkap.</span></div>
     <div class="practiceList">${topics.map(([name,hint],i)=>`<button data-action="start" data-index="${i}">${name}<span class="muted">${hint}</span></button>`).join('')}
       <a class="koranLink" href="tes-koran.html">Tes Koran<span class="muted">Latihan terpisah · Pilih 1–15 menit dan pantau konsistensi tiap interval.</span></a>
     </div></section>
@@ -136,7 +135,8 @@ function menu(){
   window.scrollTo(0,0);
 }
 function start(selected){
-  mode=selected;
+  if(selected!==-2&&!topics[selected])return menu();
+  const mode=selected;
   const items=build(mode);
   const startTime=Date.now();
   session={items,mode,startTime,deadline:startTime+items.length*36000,answers:items.map(()=>null),index:0,done:false};
@@ -202,7 +202,7 @@ function navigation(){
     return `<button data-action="jump" data-index="${first}" aria-pressed="${currentTopic===t}">${['Ketelitian','Angka','Verbal dan logika','Visual dan ruang','Kepribadian'][t]} <span>${answered}/${section.length}</span></button>`;
   }).join('')}</div>`:'';
   return `<h3>${done?'Pilih pembahasan':'Navigasi soal'}</h3><p class="muted">${answers.filter(a=>a!==null).length} dari ${items.length} terjawab</p>
-    ${topicNav}<div class="psGrid ${items.length>25?'psLarge':''}">${buttons}</div>${done?'<button data-action="repeat">Ulangi latihan</button>':'<button data-action="ask">Selesaikan latihan</button>'}`;
+    ${topicNav}<div class="psGrid ${items.length>25?'psLarge':''}">${buttons}</div>${done&&session.mode===-1?'<button data-action="menu">Pilih latihan</button>':done?'<button data-action="repeat">Ulangi latihan</button>':'<button data-action="ask">Selesaikan latihan</button>'}`;
 }
 function render(){
   tools.innerHTML=session.done?'<button data-action="menu">Menu Psikotes</button>':'<div id="timer" role="timer" aria-label="Sisa waktu"></div><button data-action="ask">Selesai</button>';

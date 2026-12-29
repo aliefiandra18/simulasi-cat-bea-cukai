@@ -10,11 +10,11 @@ Aplikasi web untuk berlatih SKB CAT, psikotes, dan Tes Koran secara mandiri. Mat
 | --- | --- | --- |
 | SKB CAT · Mode belajar | 20 soal per topik atau 100 soal campuran, pembahasan langsung A–D | Tanpa timer |
 | SKB CAT · Simulasi | 100 soal dari bank 1.200 soal, mencakup 10 topik | 90 menit |
-| Psikotes | 50 soal lengkap, 25 soal singkat, atau 5 soal per bagian | 30, 15, atau 3 menit |
+| Psikotes | 50 soal lengkap atau 5 soal per bagian | 30 atau 3 menit |
 | Tes Koran | Penjumlahan dua angka acak dengan jawaban 0 untuk genap dan 1 untuk ganjil | 1, 3, 5, 10, atau 15 menit |
 
 - **SKB CAT** mengacak soal dan pilihan, menyediakan penanda ragu-ragu, serta menampilkan pembahasan setiap opsi. Jawaban benar mendapat 5 poin dengan skor maksimum 500.
-- **Psikotes** memuat 1.000 soal dalam lima bagian, masing-masing 200 soal. Setiap latihan lengkap mengambil 10 soal per bagian secara acak. Selama satu putaran 20 sesi lengkap, setiap soal muncul satu kali. Latihan singkat dan per bagian berbagi rotasi terpisah sehingga soal di kedua jenis rotasi dapat beririsan. Nilai dihitung dari seluruh soal objektif, termasuk yang kosong. Bagian kepribadian hanya untuk refleksi.
+- **Psikotes** memuat 1.000 soal dalam lima bagian, masing-masing 200 soal. Setiap latihan lengkap mengambil 10 soal per bagian secara acak. Selama satu putaran 20 sesi lengkap, setiap soal muncul satu kali. Latihan per bagian memakai rotasi terpisah dari paket lengkap sehingga soal di kedua jenis rotasi dapat beririsan. Nilai dihitung dari seluruh soal objektif, termasuk yang kosong. Bagian kepribadian hanya untuk refleksi.
 - **Tes Koran** menghitung kecepatan dan ketelitian serta menampilkan grafik konsistensi. Untuk sesi 10 dan 15 menit, satu interval berlangsung satu menit.
 
 Ketiga modul menyimpan riwayat di browser. Gunakan alamat situs, perangkat, dan profil browser yang sama untuk melanjutkan latihan. Timer tetap berjalan ketika halaman ditutup.

@@ -90,7 +90,7 @@ const progressPs = (() => {
     }
     target.innerHTML=`<div class="ppHead"><h2>Perkembangan Psikotes</h2>
       <select aria-label="Filter jenis latihan"><option value="all">Semua latihan</option>
-      ${Array.from(modes,([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></div>
+      ${[...modes].filter(([id])=>id!==-1||all.some(r=>r.mode===-1)).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></div>
       <div class="ppData"></div>`;
     const select=target.querySelector('select'),body=target.querySelector('.ppData');
     select.value=filter;

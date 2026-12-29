@@ -1,8 +1,6 @@
-.psStart{display:grid;width:min(410px,100%);grid-template-columns:1fr 1fr;gap:8px 12px;text-align:center}
+.psStart{display:grid;width:min(200px,100%);gap:8px;text-align:center}
 .psStart button{padding:12px 7px;font-size:1rem;min-height:52px}
 .psStart span{font-size:.92rem;color:#fff}
-.psShort{background:#113d55;border-color:#a5c7d6;color:#fff}
-.psShort:hover:not(:disabled){border-color:#fff}
 .psSections{margin-top:26px}
 .psSections .muted{margin-top:5px}
 .psSections button,.koranLink{font-size:1rem;font-weight:680}
