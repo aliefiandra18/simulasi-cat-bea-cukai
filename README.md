@@ -8,7 +8,7 @@ Aplikasi web untuk berlatih SKB CAT, psikotes, dan Tes Koran secara mandiri. Mat
 
 | Modul | Isi | Waktu |
 | --- | --- | --- |
-| SKB CAT | 100 soal dari bank 500 soal, mencakup 10 topik | 90 menit |
+| SKB CAT | 100 soal dari bank 1.000 soal, mencakup 10 topik | 90 menit |
 | Psikotes | 50 soal lengkap, 25 soal singkat, atau 5 soal per bagian | 30, 15, atau 3 menit |
 | Tes Koran | Penjumlahan dua angka acak dengan jawaban 0 untuk genap dan 1 untuk ganjil | 1, 3, 5, 10, atau 15 menit |
 
@@ -58,7 +58,14 @@ node bank/build.cjs
 node bank/test.cjs
 ```
 
-Untuk mengubah materi SKB CAT, edit `soal.js` dan pertahankan kecocokan kunci, pilihan, serta pembahasan. Setelah memperbarui proyek, commit perubahan ke branch publikasi.
+### Bank SKB CAT
+
+Setiap sesi memuat 10 soal per topik, terdiri atas 5 soal dari bank awal dan 5 dari tambahan. Satu kelompok kasus hanya muncul sekali dalam satu sesi. Soal dan pilihan A–D diacak. Satu putaran mencakup seluruh 1.000 soal dalam 10 sesi tanpa mengulang ID jika data situs tetap tersimpan di browser yang sama. Sesi lama tetap bisa diselesaikan. Putaran baru dimulai saat pengguna memulai latihan berikutnya setelah pembaruan.
+
+- `soal.js` menyimpan 500 soal awal. Pertahankan urutan untuk menjaga kecocokan sesi tersimpan.
+- `bank/kasus.js` menambahkan 500 soal melalui kasus tunggal, analisis dua situasi dan variasi data hitungan. Setiap opsi memiliki alasan. Urutan data menentukan ID, jadi jangan mengubah urutannya.
+- `bank/acak.js` mengatur pengambilan soal dan rotasi. Jalankan `node bank/test-skb.cjs` dari direktori utama untuk memeriksa bank, kunci, pembahasan dan rotasi.
+- Materi tambahan mengacu pada panduan DJBC tentang [impor](https://beacukai.go.id/impor-untuk-dipakai), [ekspor](https://beacukai.go.id/faq-tatalaksana-ekspor), [cukai](https://beacukai.go.id/faq-cukai-nppbkc), [nilai pabean](https://beacukai.go.id/faq-impor-nilai-pabean-untuk-penghitungan-bea-masuk) dan rujukan per soal. Angka kasus, kurs dan tarif simulasi merupakan data latihan. Tingkat kesulitan belum dikalibrasi terhadap ujian resmi.
 
 ## Batasan dan rujukan
 

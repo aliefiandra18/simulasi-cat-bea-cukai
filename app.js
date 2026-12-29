@@ -14,46 +14,24 @@ const view=$('#view'),tools=$('#tools'),dialog=$('#dialog');
 const key='ruangCAT.skb100.20261228.v1';
 const letters='ABCD';
 const duration=90*60*1000;
-// Each group contains five alternatives. Draw one to avoid two variants in a test.
-const groups=new Map();
-questions.forEach(({topic,family},id)=>{
- const group=topic+'::'+family;
- if(!groups.has(group))groups.set(group,[]);
- groups.get(group).push(id);
-});
 const indexes=Array.from({length:100},(_,i)=>i);
 const topics=[...new Set(questions.map(item=>item.topic))];
-function shuffled(values){
- const result=values.slice();
- for(let i=result.length-1;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1));
-  [result[i],result[j]]=[result[j],result[i]];
- }
- return result;
-}
-
 const choiceIndexes=Array.from(letters,(_,i)=>i);
 function createSession(start,previous){
- const selected=Array.from(groups.values(),ids=>ids[Math.floor(Math.random()*ids.length)]);
- const order=shuffled(selected);
- const lastFirst=previous?.order?.[0]??0;
- if(previous && order[0]===lastFirst){
-  const other=1+Math.floor(Math.random()*(order.length-1));
-  [order[0],order[other]]=[order[other],order[0]];
- }
+ const {order,used}=drawBank(questions,previous);
  // Index choice permutations by original question ID, even when its position changes.
  const options={};
  for(const id of order){
-  const old=previous?.options?.[id]??choiceIndexes;
+  const old=previous?.options?.[id];
   const next=shuffled(choiceIndexes);
-  if(previous && next.every((choice,i)=>choice===old[i])){
+  if(old && next.every((choice,i)=>choice===old[i])){
    const other=1+Math.floor(Math.random()*(next.length-1));
    [next[0],next[other]]=[next[other],next[0]];
   }
   options[id]=next;
  }
  return {
-  start,deadline:start+duration,order,options,
+  start,deadline:start+duration,order,used,options,
   answers:indexes.map(()=>null),flags:indexes.map(()=>false),position:0,end:null
  };
 }
@@ -198,7 +176,7 @@ function questionPanel(list,current,done){
  const result=done?`<p class="muted">${q.topic}${flag?' · Ditandai ragu-ragu':''}</p><h3>Jawabanmu ${choice===null?'kosong':letters[choice]} &nbsp; · &nbsp; Kunci ${letters[q.key]}</h3>`:'';
  return `<div class="row"><h2>Soal ${current+1} <span>/ 100</span></h2>${done?'':flagButton}</div>${result}
  <p class="prompt">${q.prompt}</p>${options}
- ${done?`<a href="${q.ref}" target="_blank" rel="noopener noreferrer">Baca rujukan resmi</a>`:''}
+ ${done?`<a href="${q.ref}" target="_blank" rel="noopener noreferrer">Baca rujukan materi</a>`:''}
  <div class="navbox">
  <button data-act="prev" ${pos===0?'disabled':''}>Sebelumnya</button>
  ${done?'':'<button class="plain" data-act="clear" '+(choice===null?'disabled':'')+'>Hapus pilihan</button>'}
@@ -250,10 +228,10 @@ document.addEventListener('click',event=>{
  switch(action){
  case 'history':openHistory();return;
  case 'help':
-  showModal('Panduan simulasi','<ul><li>Setiap sesi mengambil 100 soal secara acak dari 500 soal, masing-masing 10 soal per topik. Sebagian soal bisa muncul lagi di sesi berikutnya.</li><li>Timer dimulai saat kamu menekan Mulai simulasi. Urutan soal dan pilihan A–D tetap sama sampai sesi berakhir.</li><li>Pilih A–D, lalu tekan Selanjutnya. Klik nomor untuk berpindah langsung. Titik hijau pada nomor kuning berarti sudah dijawab.</li><li>Jawaban disimpan di browser ini. Waktu tetap berjalan saat tab ditutup.</li><li>Gunakan tarif dan kurs pada soal. Jika tidak disebutkan, gunakan ketentuan yang dirujuk dalam modul. Abaikan pembulatan dan pungutan tambahan.</li><li>Tekan Selesai untuk mengunci jawaban dan membuka hasil.</li></ul>',cancel);return;
+  showModal('Panduan simulasi','<ul><li>Setiap sesi mengambil 100 soal secara acak dari 1.000 soal, masing-masing 10 soal per topik. Soal tidak berulang selama satu putaran 10 sesi di browser yang sama.</li><li>Timer dimulai saat kamu menekan Mulai simulasi. Urutan soal dan pilihan A–D tetap sama sampai sesi berakhir.</li><li>Pilih A–D, lalu tekan Selanjutnya. Klik nomor untuk berpindah langsung. Titik hijau pada nomor kuning berarti sudah dijawab.</li><li>Jawaban disimpan di browser ini. Waktu tetap berjalan saat tab ditutup.</li><li>Gunakan tarif dan kurs pada soal. Jika tidak disebutkan, gunakan ketentuan yang dirujuk dalam modul. Abaikan pembulatan dan pungutan tambahan.</li><li>Tekan Selesai untuk mengunci jawaban dan membuka hasil.</li></ul>',cancel);return;
  case 'close':dialog.close();return;
  case 'again':
-  showModal('Ulangi latihan?', '<p>Skor saat ini tetap ada di riwayat. Pembahasan sesi ini akan diganti. Sistem akan memilih 100 soal acak dari bank 500 soal dan mengacak pilihan A–D. Waktu latihan kembali ke 90 menit.</p>',cancel+'<button data-act="start" class="primary">Mulai lagi</button>');return;
+  showModal('Ulangi latihan?', '<p>Skor saat ini tetap ada di riwayat. Pembahasan sesi ini akan diganti. Sistem akan memilih 100 soal acak dari bank 1.000 soal dan mengacak pilihan A–D. Waktu latihan kembali ke 90 menit.</p>',cancel+'<button data-act="start" class="primary">Mulai lagi</button>');return;
  case 'start':
   dialog.close();
   session=createSession(Date.now(),session);
