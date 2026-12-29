@@ -8,7 +8,8 @@ Aplikasi web untuk berlatih SKB CAT, psikotes, dan Tes Koran secara mandiri. Mat
 
 | Modul | Isi | Waktu |
 | --- | --- | --- |
-| SKB CAT | 100 soal dari bank 1.200 soal, mencakup 10 topik | 90 menit |
+| SKB CAT · Mode belajar | 100 soal acak, pembahasan langsung untuk pilihan A–D | Tanpa timer |
+| SKB CAT · Simulasi | 100 soal dari bank 1.200 soal, mencakup 10 topik | 90 menit |
 | Psikotes | 50 soal lengkap, 25 soal singkat, atau 5 soal per bagian | 30, 15, atau 3 menit |
 | Tes Koran | Penjumlahan dua angka acak dengan jawaban 0 untuk genap dan 1 untuk ganjil | 1, 3, 5, 10, atau 15 menit |
 
@@ -62,9 +63,13 @@ node bank/test.cjs
 
 ### Bank SKB CAT
 
-Setiap sesi mengambil 100 soal acak (10 per topik) selama 90 menit. Dalam satu putaran 12 sesi lengkap, seluruh 1.200 soal muncul satu kali. Ada 100 berkas studi kasus baru, masing-masing dengan dua pertanyaan berurutan yang dinilai terpisah. Setiap sesi memuat 8 atau 9 berkas baru, di samping soal lama yang juga mencakup studi kasus. Variasi skenario dapat melatih konsep yang sama.
+Pilih **Mode belajar** di beranda atau buka [mode belajar langsung](https://aliefiandra18.github.io/simulasi-cat-bea-cukai/?mode=belajar). Setelah kamu memilih jawaban, aplikasi mengunci pilihan pertama dan langsung menampilkan kunci, alasan untuk keempat opsi, dan tautan rujukan. Pilih **Selanjutnya** setelah membaca. Gunakan **Kembali ke CAT** untuk keluar dan buka mode belajar lagi di browser yang sama untuk melanjutkan tanpa batas waktu. **Selesaikan belajar** membuka rangkuman dan filter pembahasan, termasuk untuk soal kosong.
 
-Sesi dan riwayat sebelum pembaruan tetap bisa dibuka. Setelah pembaruan, latihan baru memulai putaran 12 sesi di browser yang sama. Jangan hapus data situs jika ingin melanjutkan rotasi.
+Hasil belajar tidak masuk ke grafik atau riwayat nilai simulasi. Kedua mode memiliki progres dan rotasi sendiri sehingga soal antar-mode dapat beririsan. Membuka mode belajar saat simulasi berlangsung tidak menghentikan waktu simulasi 90 menit.
+
+Setiap sesi mengambil 100 soal acak (10 per topik). Dalam satu putaran 12 sesi lengkap, seluruh 1.200 soal muncul satu kali. Ada 100 berkas studi kasus baru, masing-masing dengan dua pertanyaan berurutan yang dinilai terpisah. Setiap sesi memuat 8 atau 9 berkas baru, di samping soal lama yang juga mencakup studi kasus. Variasi skenario dapat melatih konsep yang sama.
+
+Sesi dan riwayat sebelum pembaruan tetap bisa dibuka. Setelah pembaruan, latihan baru memulai putaran 12 sesi di browser yang sama. Jangan hapus data situs jika ingin melanjutkan rotasi. Jalankan `node bank/test-belajar.cjs` untuk menguji pembahasan langsung, penyimpanan dan pemisahan kedua mode.
 
 Buka **Kamus SKB** di beranda tanpa timer. Selama ujian, pilih **Istilah soal** untuk melihat arti istilah di soal atau opsi tanpa menghentikan waktu. Setelah ujian, daftar ikut mencakup istilah dari pembahasan. Pencarian menerima singkatan, kepanjangan, dan terjemahan.
 

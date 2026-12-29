@@ -12,13 +12,17 @@ function icon(name,size=20){
 }
 const $=selector=>document.querySelector(selector);
 const view=$('#view'),tools=$('#tools'),dialog=$('#dialog');
-const key='ruangCAT.skb100.20261228.v1';
+const studying=new URLSearchParams(window.location.search).get('mode')==='belajar';
+const key=studying?'ruangCAT.skb100.belajar.v1':'ruangCAT.skb100.20261228.v1';
+const studyLink='<a class="learnLink" href="?mode=belajar">Mode belajar</a>';
+if(studying)document.title='Mode belajar • SKB Bea Cukai';
+const backToCAT='<a class="studyBack" href="./">Kembali ke CAT</a>';
 const letters='ABCD';
 const duration=90*60*1000;
 const indexes=Array.from({length:100},(_,i)=>i);
 const topics=[...new Set(questions.map(item=>item.topic))];
 const choiceIndexes=Array.from(letters,(_,i)=>i);
-function createSession(start,previous){
+function createSession(start,previous,untimed=false){
  const {order,used}=drawBank(questions,previous);
  // Index choice permutations by original question ID, even when its position changes.
  const options={};
@@ -32,7 +36,7 @@ function createSession(start,previous){
   options[id]=next;
  }
  return {
-  start,deadline:start+duration,order,used,rotationSize:questions.length,options,
+  start,deadline:untimed?null:start+duration,order,used,rotationSize:questions.length,options,
   answers:indexes.map(()=>null),flags:indexes.map(()=>false),position:0,end:null
  };
 }
@@ -63,21 +67,30 @@ function noStorage(){
 function read(){
  try{
   const data=JSON.parse(localStorage.getItem(key));
-  if(data?.answers?.length===100 && data.flags?.length===100 && data.deadline===data.start+duration && indexes.includes(data.position))return data;
+  if(data?.answers?.length===100 && data.flags?.length===100 && data.deadline===(studying?null:data.start+duration) && indexes.includes(data.position))return data;
  }catch{noStorage()}
  return null;
 }
-let session=read();
-recordAttempt(session);
+function loadSession(){
+ const saved=read();
+ if(!studying)recordAttempt(saved);
+ if(studying&&!saved){
+  const fresh=createSession(Date.now(),null,true);
+  save(fresh);
+  return fresh;
+ }
+ return saved;
+}
+let session=loadSession();
 dialog.addEventListener('close',()=>dialog.classList.remove('historyDialog','glossary'));
 let reviewIndex=0,filter='all',topic='';
-function save(){
- try{localStorage.setItem(key,JSON.stringify(session))}catch{noStorage()}
+function save(attempt=session){
+ try{localStorage.setItem(key,JSON.stringify(attempt))}catch{noStorage()}
 }
 function finish(){
  if(!session||session.end)return;
- session.end=Math.min(Date.now(),session.deadline);
- recordAttempt(session);
+ session.end=studying?Date.now():Math.min(Date.now(),session.deadline);
+ if(!studying)recordAttempt(session);
  save();
  reviewIndex=0;
  filter='all';
@@ -87,7 +100,7 @@ function finish(){
  window.scrollTo(0,0);
 }
 function tick(){
- if(!session||session.end)return;
+ if(studying||!session||session.end)return;
  const left=session.deadline-Date.now();
  if(left<=0){finish();return}
  const time=$('#time');
@@ -103,6 +116,10 @@ function showModal(title,content,buttons){
 const cancel='<button data-act="close">Kembali</button>';
 function askFinish(){
  const empty=session.answers.filter(a=>a===null).length;
+ if(studying){
+  showModal('Akhiri sesi belajar?',`<p>Kamu sudah menjawab ${100-empty} dari 100 soal. Setelah selesai, kamu bisa meninjau semua pembahasan, termasuk soal yang masih kosong.</p><p>Kalau ingin melanjutkan nanti, pilih Kembali lalu tekan Kembali ke CAT.</p>`,cancel+'<button class="primary" data-act="finish">Lihat rangkuman</button>');
+  return;
+ }
  const flagged=session.flags.filter(Boolean).length;
  showModal('Akhiri simulasi?',`<p>${100-empty} soal terjawab, ${empty} masih kosong, dan ${flagged} ditandai ragu-ragu.</p><p>Semua pilihan yang tersimpan akan dinilai, termasuk yang ditandai. Setelah selesai, jawaban dikunci.</p>`,cancel+'<button class="primary" data-act="finish">Selesai &amp; lihat nilai</button>');
 }
@@ -112,15 +129,19 @@ function intro(){
  view.querySelectorAll('i').forEach(el=>el.innerHTML=icon(el.dataset.icon,28));
 }
 function summary(){
- const records=getRecords();
  const right=indexes.filter(i=>outcome(i)==='correct').length;
  const wrong=indexes.filter(i=>outcome(i)==='wrong').length;
  const empty=100-right-wrong;
+ if(studying)return `<section class="summary"><div><div class="kicker">HASIL BELAJAR</div>
+ <div class="score">${right} <small>jawaban benar</small></div>
+ <div>Terpisah dari nilai simulasi</div></div>
+ <div class="counts"><div><b>${wrong}</b>Salah</div><div><b>${empty}</b>Kosong</div></div>
+ <button class="gold" data-act="again">Belajar lagi</button></section>`;
  return `<section class="summary"><div><div class="kicker">${session.end===session.deadline?'WAKTU HABIS':'HASIL SIMULASI'}</div>
  <div class="score">${right*5} <small>/ 500</small></div>
  <div>Durasi ${formatTime(session.end-session.start)}</div></div>
  <div class="counts"><div><b>${right}</b>Benar</div><div><b>${wrong}</b>Salah</div><div><b>${empty}</b>Kosong</div></div>
- <button class="gold" data-act="again">Ulangi latihan</button></section><section class="panel progressPanel">${progressPanel(records)}</section>`;
+ <div class="summaryActions"><button class="gold" data-act="again">Ulangi latihan</button>${studyLink}</div></section><section class="panel progressPanel">${progressPanel(getRecords())}</section>`;
 }
 function subset(){
  return indexes.filter(i=>(!topic||questionAt(session,i).topic===topic) && (filter==='all'||filter===outcome(i)||(filter==='flagged'&&session.flags[i])));
@@ -129,7 +150,7 @@ function grid(list,current,done){
  return list.map(i=>{
   const picked=session.answers[i]!==null;
   const flag=session.flags[i];
-  const status=done?outcome(i):picked?'answered':'blank';
+  const status=done||studying?outcome(i):picked?'answered':'blank';
   const label={correct:'benar',wrong:'salah',blank:'kosong',answered:'terjawab'}[status];
   return `<button data-act="jump" data-num="${i}" class="num ${status}${flag&&!done?' flagged':''}${current===i?' current':''}" aria-label="Soal ${i+1}, ${label}${flag?', ragu-ragu':''}" ${i===current?'aria-current="true"':''}>${i+1}</button>`;
  }).join('');
@@ -139,10 +160,12 @@ function examMap(){
  const flagged=session.flags.filter(Boolean).length;
  return `<div class="row"><h3>Navigasi soal</h3><b>${answered}/100</b></div>
  <div class="bar"><div style="width:${answered}%"></div></div>
- <div class="legend"><span style="--dot:var(--green)">Dijawab ${answered}</span><span style="--dot:#c9d6df">Kosong ${100-answered}</span><span style="--dot:#f5b433">Ragu-ragu ${flagged}</span></div>
+ <div class="legend">${studying?`<span style="--dot:var(--green)">Benar ${indexes.filter(i=>outcome(i)==='correct').length}</span><span style="--dot:var(--red)">Salah ${indexes.filter(i=>outcome(i)==='wrong').length}</span>`:`<span style="--dot:var(--green)">Dijawab ${answered}</span>`}<span style="--dot:#c9d6df">Kosong ${100-answered}</span><span style="--dot:#f5b433">Ragu-ragu ${flagged}</span></div>
  <div class="grid">${grid(indexes,session.position,false)}</div>
  <div class="sideEnd"><button data-act="empty" ${answered===100?'disabled':''}>Cari soal kosong</button>
- <button class="end" data-act="ask">Selesaikan ujian</button><button class="plain" data-act="history">Riwayat nilai</button></div>`;
+ <button class="end" data-act="ask">${studying?'Selesaikan belajar':'Selesaikan ujian'}</button>
+ ${studying?'':`<button class="plain" data-act="history">Riwayat nilai</button>
+ ${studyLink}<small class="muted">Waktu simulasi tetap berjalan jika kamu membuka mode belajar.</small>`}</div>`;
 }
 function selectFilter(id,caption,options,value){
  return `<select aria-label="${caption}" id="${id}">${options.map(([key,label])=>`<option value="${key}" ${key===value?'selected':''}>${label}</option>`).join('')}</select>`;
@@ -166,11 +189,14 @@ function termsBar(q,done){
  const more=matches.length>3?' +'+(matches.length-3):'';
  return `<button class="termsBar" data-act="terms">${icon('book',19)}<b>${matches.length?'Istilah soal':'Kamus SKB'}</b>${names?'<span>'+names+more+'</span>':''}<span class="seeTerms">Buka</span></button>`;
 }
+function canExplain(current){
+ return Boolean(session.end)||(studying&&session.answers[current]!==null);
+}
 function openGlossary(fromQuestion){
  const active=session&&!session.end;
  const current=session?.end?reviewIndex:session?.position;
- const context=fromQuestion?kamusSKB.relevant(questionAt(session,current),!active):[];
- const hint=active?'<div class="termHint">Waktu latihan tetap berjalan.</div>':'';
+ const context=fromQuestion?kamusSKB.relevant(questionAt(session,current),canExplain(current)):[];
+ const hint=active&&!studying?'<div class="termHint">Waktu latihan tetap berjalan.</div>':'';
  dialog.classList.add('glossary');
  dialog.innerHTML=`<div class="row"><h2 id="dialogTitle">Kamus SKB</h2><button data-act="close">Tutup</button></div>
  ${hint}<input type="search" id="termSearch" autocomplete="off" aria-label="Cari istilah atau kepanjangan" placeholder="Cari istilah, misalnya PIB atau invoice">
@@ -197,10 +223,11 @@ function questionPanel(list,current,done){
  if(!list.length)return '<h2>Tidak ada soal dengan filter ini</h2><div class="sideEnd"><button data-act="resetFilter">Tampilkan semua pembahasan</button></div>';
  const q=questionAt(session,current);
  const choice=session.answers[current],flag=session.flags[current];
+ const explain=canExplain(current);
  const options=q.choices.map(({label,reason},i)=>{
   const selected=choice===i;
   const letter=`<span class="letter">${letters[i]}</span>`;
-  if(!done)return `<button class="answer ${selected?'selected':''}" data-act="pick" data-num="${i}" aria-pressed="${selected}">${letter}<span>${label}</span></button>`;
+  if(!explain)return `<button class="answer ${selected?'selected':''}" data-act="pick" data-num="${i}" aria-pressed="${selected}">${letter}<span>${label}</span></button>`;
   const right=q.key===i;
   return `<div class="answer feedback ${right?'correct':selected?'wrong':''}">${letter}<span><small>${right?'Benar':'Salah'}${selected?' · Jawabanmu':''}</small><strong>${label}</strong><span class="reason">${reason}</span></span></div>`;
  }).join('');
@@ -208,24 +235,34 @@ function questionPanel(list,current,done){
  const last=pos===list.length-1;
  const flagButton=`<button data-act="flag" class="flag ${flag?'active':''}" aria-pressed="${flag}">${icon('flag',17)} Ragu-ragu</button>`;
  const result=done?`<p class="muted">${q.topic}${flag?' · Ditandai ragu-ragu':''}</p><h3>Jawabanmu ${choice===null?'kosong':letters[choice]} &nbsp; · &nbsp; Kunci ${letters[q.key]}</h3>`:'';
- return `<div class="row"><h2>Soal ${current+1} <span>/ 100</span></h2>${done?'':flagButton}</div>${result}
+ const studyTitle=studying&&!done?'<div class="studyTitle">'+icon('book',19)+'Mode belajar <span>Tanpa timer</span></div>':'';
+ let feedback='';
+ if(studying&&!done){
+  const correct=choice===q.key;
+  feedback=explain?`<div class="verdict ${correct?'correct':'wrong'}" id="verdict" tabindex="-1" role="status">
+   <h3>${correct?'Benar!':'Belum tepat.'} Jawabanmu ${letters[choice]} · Kunci ${letters[q.key]}</h3>
+   <p>${q.topic} · Pembahasan tiap pilihan</p></div>`:
+   '<p class="muted studyHint">Pilih satu jawaban untuk membuka pembahasan A–D. Pilihanmu langsung dikunci.</p>';
+ }
+ return `${studyTitle}<div class="row"><h2>Soal ${current+1} <span>/ 100</span></h2>${done?'':flagButton}</div>${result}
  ${q.story?`<section class="dossier"><small>STUDI KASUS · ${q.step+1} DARI 2</small><h3>${q.title}</h3><p>${q.story}</p></section>`:''}
- <p class="prompt">${q.task||q.prompt}</p>${termsBar(q,done)}${options}
- ${done?`<a href="${q.ref}" target="_blank" rel="noopener noreferrer">Baca rujukan materi</a>`:''}
+ <p class="prompt">${q.task||q.prompt}</p>${termsBar(q,explain)}${feedback}${options}
+ ${explain?`<a href="${q.ref}" target="_blank" rel="noopener noreferrer">Baca rujukan materi</a>`:''}
  <div class="navbox">
  <button data-act="prev" ${pos===0?'disabled':''}>Sebelumnya</button>
- ${done?'':'<button class="plain" data-act="clear" '+(choice===null?'disabled':'')+'>Hapus pilihan</button>'}
+ ${done||studying?'':'<button class="plain" data-act="clear" '+(choice===null?'disabled':'')+'>Hapus pilihan</button>'}
  ${last&&!done?'<button class="primary" data-act="ask">Selesai</button>':`<button class="primary" data-act="next" ${last?'disabled':''}>Selanjutnya</button>`}
  </div>`;
 }
 function render(){
  if(!session){intro();return}
- if(!session.end&&Date.now()>=session.deadline){finish();return}
+ if(!studying&&!session.end&&Date.now()>=session.deadline){finish();return}
  const done=Boolean(session.end);
  const list=done?subset():indexes;
  const current=done?reviewIndex:session.position;
  const mapButton=`<button class="mobile" data-act="map">${done?'Filter':'Nomor'}</button>`;
- if(done)tools.innerHTML=mapButton+'<button data-act="top">Lihat skor</button>';
+ if(studying)tools.innerHTML=backToCAT+mapButton+(done?'<button class="desktop" data-act="top">Rangkuman</button>':'<button class="desktop" data-act="ask">Selesai</button>');
+ else if(done)tools.innerHTML=mapButton+'<button data-act="top">Lihat skor</button>';
  else if(!$('#time')){
   tools.innerHTML=`<div class="flex" id="timer" role="timer" aria-label="Sisa waktu">${icon('clock',18)}<span id="time"></span></div>${mapButton}<button class="desktop" data-act="ask">Selesai</button>`;
  }
@@ -259,19 +296,22 @@ document.addEventListener('click',event=>{
  if(!button)return;
  const action=button.dataset.act;
  const num=Number(button.dataset.num);
- if(session&&!session.end&&Date.now()>=session.deadline){finish();return}
+ if(session&&!studying&&!session.end&&Date.now()>=session.deadline){finish();return}
  switch(action){
  case 'history':openHistory();return;
  case 'dictionary':openGlossary(false);return;
  case 'terms':openGlossary(true);return;
  case 'help':
-  showModal('Panduan simulasi','<ul><li>Setiap sesi mengambil 100 soal secara acak dari 1.200 soal, masing-masing 10 soal per topik. Soal tidak berulang selama satu putaran 12 sesi di browser yang sama.</li><li>Setiap studi kasus baru memiliki dua pertanyaan berurutan. Tombol Istilah soal menampilkan kepanjangan dan arti istilah. Waktu tetap berjalan saat kamus terbuka.</li><li>Timer dimulai saat kamu menekan Mulai simulasi. Urutan soal dan pilihan A–D tetap sama sampai sesi berakhir.</li><li>Pilih A–D, lalu tekan Selanjutnya. Klik nomor untuk berpindah langsung. Titik hijau pada nomor kuning berarti sudah dijawab.</li><li>Jawaban disimpan di browser ini. Waktu tetap berjalan saat tab ditutup.</li><li>Gunakan tarif dan kurs pada soal. Jika tidak disebutkan, gunakan ketentuan yang dirujuk dalam modul. Abaikan pembulatan dan pungutan tambahan.</li><li>Tekan Selesai untuk mengunci jawaban dan membuka hasil.</li></ul>',cancel);return;
+  showModal('Panduan SKB CAT','<ul><li>Mode belajar tidak memakai timer. Pilihan pertama langsung dikunci dan pembahasan tiap opsi terbuka. Kembali ke CAT untuk keluar, lalu buka Mode belajar lagi di browser yang sama untuk melanjutkan.</li><li>Setiap sesi mengambil 100 soal secara acak dari 1.200 soal, masing-masing 10 soal per topik. Soal tidak berulang selama satu putaran 12 sesi di browser yang sama.</li><li>Setiap studi kasus baru memiliki dua pertanyaan berurutan. Tombol Istilah soal menampilkan kepanjangan dan arti istilah. Dalam simulasi, waktu tetap berjalan saat kamus terbuka.</li><li>Timer dimulai saat kamu menekan Mulai simulasi. Urutan soal dan pilihan A–D tetap sama sampai sesi berakhir.</li><li>Pilih A–D, lalu tekan Selanjutnya. Klik nomor untuk berpindah langsung. Titik hijau pada nomor kuning berarti sudah dijawab.</li><li>Jawaban disimpan di browser ini. Waktu simulasi tetap berjalan saat tab ditutup.</li><li>Gunakan tarif dan kurs pada soal. Jika tidak disebutkan, gunakan ketentuan yang dirujuk dalam modul. Abaikan pembulatan dan pungutan tambahan.</li><li>Tekan Selesai untuk mengunci jawaban dan membuka hasil.</li></ul>',cancel);return;
  case 'close':dialog.close();return;
  case 'again':
+  if(studying){
+   showModal('Mulai sesi belajar baru?', '<p>Rangkuman ini akan diganti dengan 100 soal acak baru tanpa timer. Riwayat nilai simulasi tetap tersimpan.</p>',cancel+'<button data-act="start" class="primary">Mulai belajar</button>');return;
+  }
   showModal('Ulangi latihan?', '<p>Skor saat ini tetap ada di riwayat. Pembahasan sesi ini akan diganti. Sistem akan memilih 100 soal acak dari bank 1.200 soal dan mengacak pilihan A–D. Waktu latihan kembali ke 90 menit.</p>',cancel+'<button data-act="start" class="primary">Mulai lagi</button>');return;
  case 'start':
   dialog.close();
-  session=createSession(Date.now(),session);
+  session=createSession(Date.now(),session,studying);
   save();render();window.scrollTo(0,0);return;
  case 'ask':askFinish();return;
  case 'finish':finish();return;
@@ -292,25 +332,39 @@ document.addEventListener('click',event=>{
   const order=indexes.slice(i+1).concat(indexes.slice(0,i+1));
   jump(order.find(n=>session.answers[n]===null));return;
  }
+ if(studying&&session.answers[i]!==null&&(action==='pick'||action==='clear'))return;
  if(action==='pick')session.answers[i]=num;
  if(action==='clear')session.answers[i]=null;
  if(action==='flag')session.flags[i]=!session.flags[i];
  save();
  render();
+ if(studying&&action==='pick'){
+  const verdict=$('#verdict');
+  verdict.focus({preventScroll:true});
+  verdict.scrollIntoView({block:'start'});
+  return;
+ }
  if(event.detail===0){
   const selector=action==='flag'?'.flag':'.answer[data-num="'+(num||0)+'"]';
   $(selector)?.focus({preventScroll:true});
  }
 });
-window.addEventListener('storage',event=>{
- if(event.key!==key)return;
- session=read();
- recordAttempt(session);
+function syncSession(){
+ session=loadSession();
  dialog.close();
  filter='all';topic='';reviewIndex=0;
  render();
+}
+window.addEventListener('storage',event=>{
+ if(event.key===key)syncSession();
 });
-document.addEventListener('visibilitychange',tick);
-window.addEventListener('pageshow',tick);
+window.addEventListener('pageshow',event=>{
+ // Halaman yang dipulihkan dari cache bisa tertinggal dari tab lain.
+ if(event.persisted&&read())syncSession();
+});
 render();
-setInterval(tick,250);
+if(!studying){
+ document.addEventListener('visibilitychange',tick);
+ window.addEventListener('pageshow',tick);
+ setInterval(tick,250);
+}
