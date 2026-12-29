@@ -373,6 +373,7 @@ variants(()=>[...numbers(),...advancedNumbers(),...moreNumbers()],2,'num');
 variants(()=>[...shapes(),...matrices()],1,'vis');
 variants(moreSpatial,3,'space');
 [...habits,...reflectionCases].forEach(([prompt,hint,reflection],i)=>add({topic:4,prompt,options:scale,key:null,reason:hint+'. '+reflection},'work'+i));
+require('./tambahan.cjs')({add,question,shuffle,scale,codeBlock});
 console.log('Jumlah soal per bagian',bank.map(g=>g.length));
-if(bank.some(g=>g.length!==50))throw Error('Jumlah tidak sesuai');
+if(bank.some(g=>g.length!==100))throw Error('Jumlah tidak sesuai');
 require('fs').writeFileSync('./latihan-psikotes.js',"'use strict';\n// Dibuat oleh node bank/build.cjs\nconst bankPs = "+JSON.stringify(bank,null,1)+';\n');

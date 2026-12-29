@@ -14,73 +14,65 @@ function shuffle(items) {
   }
   return result;
 }
-// Satu dek mencakup 50 soal dalam satu bagian. Blok berisi 5 soal
-// agar paket 5 dan 10 soal dapat bergantian memakai dek yang sama.
-const rotationKey='ruangCAT.psikotes.rotasi.v1';
-let rotation=bankPs.map(()=>({deck:[],cursor:0}));
-function readRotation(){
+// Paket lengkap dan paket pendek memakai dua rotasi terpisah.
+const fullKey='ruangCAT.psikotes.lengkap.v2';
+const shortKey='ruangCAT.psikotes.singkat.v2';
+function loadDecks(full){
+  const empty=()=>bankPs.map(()=>({deck:[],cursor:0}));
   try{
-    const data=JSON.parse(localStorage.getItem(rotationKey));
-    if(!Array.isArray(data)||data.length!==bankPs.length)return;
-    rotation=data.map((r,t)=>{
+    const data=JSON.parse(localStorage.getItem(full?fullKey:shortKey));
+    if(!Array.isArray(data)||data.length!==bankPs.length)return empty();
+    const valid=data.every((r,t)=>{
       const size=bankPs[t].length;
-      return r && Array.isArray(r.deck) && r.deck.length===size &&
-        new Set(r.deck).size===size && r.deck.every(i=>Number.isInteger(i)&&i>=0&&i<size) &&
-        Number.isInteger(r.cursor)&&r.cursor>=0&&r.cursor<=size&&r.cursor%5===0
-        ?r:{deck:[],cursor:0};
+      return r && Array.isArray(r.deck) && (r.deck.length===size||!r.deck.length) &&
+        new Set(r.deck).size===r.deck.length && r.deck.every(i=>Number.isInteger(i)&&i>=0&&i<size) &&
+        Number.isInteger(r.cursor)&&r.cursor>=0&&r.cursor<=r.deck.length&&r.cursor%(full?10:5)===0 &&
+        (!full || r.cursor===data[0].cursor);
     });
-  }catch{warning();}
+    return valid?data:empty();
+  }catch{warning();return empty();}
 }
-function newDeck(pool,previous,avoid){
-  const byGroup=new Map();
-  pool.forEach((q,i)=>{
-    if(!byGroup.has(q.group))byGroup.set(q.group,[]);
-    byGroup.get(q.group).push(i);
+function newDeck(pool,size,avoid){
+  const groups=new Map();
+  pool.forEach((q,id)=>{
+    if(!groups.has(q.group))groups.set(q.group,[]);
+    groups.get(q.group).push(id);
   });
-  const order=[];
-  let prevGroups=new Set(previous.slice(-5).map(i=>pool[i].group));
-  // Pisahkan variasi satu pola, termasuk ketika satu paket melintasi dua putaran.
-  for(let block=0;block<pool.length/5;block++){
-    const picked=new Set();
-    const available=shuffle([...byGroup.keys()]).filter(name=>!prevGroups.has(name))
-      .sort((a,b)=>byGroup.get(b).length-byGroup.get(a).length);
-    for(const name of available){
-      const ids=byGroup.get(name);
-      if(!ids.length)continue;
-      const allowed=ids.filter(id=>block>=3||!avoid.has(id));
-      if(!allowed.length)continue;
-      const id=allowed[Math.floor(Math.random()*allowed.length)];
-      picked.add(name);
-      order.push(id);
-      ids.splice(ids.indexOf(id),1);
-      if(picked.size===5)break;
-    }
-    if(picked.size!==5)return null;
-    prevGroups=picked;
+  // Sebar variasi satu pola ke sesi berbeda sebelum mengacak urutan setiap sesi.
+  const batches=Array.from({length:pool.length/size},()=>[]);
+  let pos=0;
+  for(const ids of shuffle([...groups.values()])){
+    for(const id of shuffle(ids))batches[pos++%batches.length].push(id);
   }
-  return order;
-}
-function draw(topic,size){
-  const pool=bankPs[topic],state=rotation[topic],picked=[];
-  while(picked.length<size){
-    if(state.cursor===state.deck.length){
-      const legacy=new Set((session?.items??[]).filter(q=>q.topic===topic).map(q=>q.prompt));
-      const avoid=new Set(state.deck.slice(-10));
-      pool.forEach((q,i)=>{if(legacy.has(q.prompt))avoid.add(i);});
-      let next;
-      for(let attempt=0;attempt<20&&!next;attempt++)next=newDeck(pool,state.deck,avoid);
-      // Bila data lama tidak seimbang, utamakan menghindari soal yang baru tampil.
-      if(!next){
-        const all=shuffle(pool.map((_,i)=>i));
-        next=[...all.filter(i=>!avoid.has(i)),...all.filter(i=>avoid.has(i))];
+  const group=id=>pool[id].group;
+  // Saat berganti putaran, jauhkan sepuluh soal terakhir dari sepuluh soal pertama.
+  const front=10/size;
+  for(const batch of batches.slice(0,front)){
+    for(const [i,id] of batch.entries()){
+      if(!avoid.has(id))continue;
+      for(const other of shuffle(batches.slice(front))){
+        const j=other.findIndex(v=>!avoid.has(v) && (group(v)===group(id) ||
+          (!batch.some(x=>group(x)===group(v)) && !other.some(x=>group(x)===group(id)))));
+        if(j<0)continue;
+        [batch[i],other[j]]=[other[j],batch[i]];
+        break;
       }
-      state.deck=next;
-      state.cursor=0;
     }
-    picked.push(...shuffle(state.deck.slice(state.cursor,state.cursor+5)));
-    state.cursor+=5;
   }
-  return picked.map(id=>{
+  return shuffle(batches.slice(0,front)).concat(shuffle(batches.slice(front))).flatMap(shuffle);
+}
+function draw(topic,size,state){
+  const pool=bankPs[topic];
+  if(state.cursor===state.deck.length){
+    const avoid=new Set(state.deck.slice(-10));
+    const last=new Set((session?.items??[]).filter(q=>q.topic===topic).map(q=>q.prompt));
+    pool.forEach((q,id)=>{if(last.has(q.prompt))avoid.add(id);});
+    state.deck=newDeck(pool,size,avoid);
+    state.cursor=0;
+  }
+  const ids=state.deck.slice(state.cursor,state.cursor+size);
+  state.cursor+=size;
+  return ids.map(id=>{
     const q=pool[id];
     if(q.key===null)return {...q,options:[...q.options]};
     const options=shuffle(q.options);
@@ -88,10 +80,10 @@ function draw(topic,size){
   });
 }
 function build(selected){
-  readRotation();
-  const size=selected===-2?10:5;
-  const items=(selected<0?[0,1,2,3,4]:[selected]).flatMap(topic=>draw(topic,size));
-  try{localStorage.setItem(rotationKey,JSON.stringify(rotation));}catch{warning();}
+  const full=selected===-2;
+  const rotation=loadDecks(full);
+  const items=(selected<0?[0,1,2,3,4]:[selected]).flatMap(topic=>draw(topic,full?10:5,rotation[topic]));
+  try{localStorage.setItem(full?fullKey:shortKey,JSON.stringify(rotation));}catch{warning();}
   return items;
 }
 
@@ -108,6 +100,7 @@ function save(){
   try{ localStorage.setItem(storageKey,JSON.stringify(session)); }catch{ warning(); }
 }
 function menu(){
+  const next=1+(loadDecks(true)[0].cursor%100)/10;
   tools.innerHTML=session?.done?'<button data-action="review">Hasil terakhir</button>':'';
   view.innerHTML=`<section class="hero"><img src="pelabuhan.svg" alt=""><div class="heroText">
     <div class="kicker">BEA CUKAI · SMA / SEDERAJAT</div>
@@ -118,7 +111,7 @@ function menu(){
     <span>50 soal · 30 menit</span><span>25 soal · 15 menit</span></div></div></section>
     <section class="psSections"><div class="row" style="flex-wrap:wrap"><h2>Latihan per bagian</h2><a href="#psProgress">Grafik dan riwayat</a></div>
     <p class="muted">5 soal · 3 menit per bagian</p>
-    <div class="psRotation"><strong>250 soal</strong><span>Ada 50 soal per bagian. Semua paket memakai bank yang sama. Soal tidak diulang sampai 50 soal di bagian itu terpakai. Urutan tersimpan di browser ini.</span></div>
+    <div class="psRotation"><strong>500 soal</strong><span>Latihan lengkap berikutnya · sesi ${next} dari 10. Setiap sesi berisi 10 soal per bagian tanpa pengulangan dalam satu putaran di browser ini. Latihan singkat dan per bagian punya rotasi terpisah dari latihan lengkap.</span></div>
     <div class="practiceList">${topics.map(([name,hint],i)=>`<button data-action="start" data-index="${i}">${name}<span class="muted">${hint}</span></button>`).join('')}
       <a class="koranLink" href="tes-koran.html">Tes Koran<span class="muted">Latihan terpisah · Pilih 1–15 menit dan pantau konsistensi tiap interval.</span></a>
     </div></section>

@@ -13,7 +13,7 @@ Aplikasi web untuk berlatih SKB CAT, psikotes, dan Tes Koran secara mandiri. Mat
 | Tes Koran | Penjumlahan dua angka acak dengan jawaban 0 untuk genap dan 1 untuk ganjil | 1, 3, 5, 10, atau 15 menit |
 
 - **SKB CAT** mengacak soal dan pilihan, menyediakan penanda ragu-ragu, serta menampilkan pembahasan setiap opsi. Jawaban benar mendapat 5 poin dengan skor maksimum 500.
-- **Psikotes** merotasi 250 butir dalam lima bagian. Nilai dihitung dari seluruh soal objektif, termasuk yang kosong. Bagian kepribadian hanya untuk refleksi.
+- **Psikotes** memuat 500 soal dalam lima bagian, masing-masing 100 soal. Setiap latihan lengkap mengambil 10 soal per bagian secara acak. Selama satu putaran 10 sesi lengkap, setiap soal muncul satu kali. Latihan singkat dan per bagian berbagi rotasi terpisah sehingga soal di kedua jenis rotasi dapat beririsan. Nilai dihitung dari seluruh soal objektif, termasuk yang kosong. Bagian kepribadian hanya untuk refleksi.
 - **Tes Koran** menghitung kecepatan dan ketelitian serta menampilkan grafik konsistensi. Untuk sesi 10 dan 15 menit, satu interval berlangsung satu menit.
 
 Ketiga modul menyimpan riwayat di browser. Gunakan alamat situs, perangkat, dan profil browser yang sama untuk melanjutkan latihan. Timer tetap berjalan ketika halaman ditutup.
@@ -47,11 +47,13 @@ Alamat standar proyek mengikuti pola `https://USERNAME.github.io/simulasi-cat-be
 | `tes-koran.html`, `tes-koran.js` | Timer, input keyboard, dan hasil per interval |
 | `ganjil-genap.html` | Pengalihan tautan lama ke Tes Koran |
 | `style.css`, `psikotes.css`, `tes-koran.css`, `pelabuhan.svg` | Tampilan dan ilustrasi |
-| `bank/build.cjs`, `bank/test.cjs` | Generator bank psikotes dan pengujian rotasi |
+| `bank/build.cjs`, `bank/tambahan.cjs`, `bank/test.cjs` | Generator bank psikotes dan pengujian rotasi |
 
 ## Pengembangan dan pengujian
 
-Bank soal sudah tersedia. Untuk mengubah materi psikotes, edit `bank/build.cjs`, lalu jalankan perintah berikut dari folder utama dengan Node.js versi modern. Perintah pertama menulis ulang `latihan-psikotes.js`. Perintah kedua menguji rotasi 4.000 sesi.
+Rotasi psikotes dimulai saat latihan baru dibuat. Muat ulang melanjutkan sesi aktif, termasuk sesi yang dimulai sebelum pembaruan. Setelah 10 sesi lengkap, aplikasi mengacak ulang bank. Penghapusan data browser atau pindah perangkat memulai putaran tersendiri.
+
+Bank soal sudah tersedia. Untuk mengubah materi psikotes, edit `bank/build.cjs` atau `bank/tambahan.cjs`, lalu jalankan perintah berikut dari folder utama dengan Node.js versi modern. Perintah pertama menulis ulang `latihan-psikotes.js`. Perintah kedua menguji rotasi 4.000 sesi.
 
 ```powershell
 node bank/build.cjs
