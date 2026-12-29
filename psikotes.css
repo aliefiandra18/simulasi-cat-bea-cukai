@@ -1,4 +1,4 @@
-.psStart{display:grid;width:min(200px,100%);gap:8px;text-align:center}
+.psStart{display:grid;width:min(410px,100%);grid-template-columns:1fr 1fr;gap:8px;text-align:center}
 .psStart button{padding:12px 7px;font-size:1rem;min-height:52px}
 .psStart span{font-size:.92rem;color:#fff}
 .psSections{margin-top:26px}
@@ -83,3 +83,10 @@ footer{margin-top:20px}
 .psRotation strong{white-space:nowrap;font-size:1.12rem}
 .psRotation span{font-size:.94rem}
 @media(max-width:540px){.psRotation{display:block;padding:12px 14px}.psRotation strong{display:block;margin-bottom:4px}}
+.psLearn{display:flex;align-items:center;justify-content:center;background:var(--mint);border-radius:10px;text-decoration:none;color:#095b50;font-weight:700}
+.psLearn:hover{background:#c6efdf}
+.psBack{text-decoration:none;padding:6px}
+.psHint,#psFeedback,.psBadge{display:block;margin-bottom:14px}
+#psFeedback{scroll-margin-top:90px}
+.psBadge{color:var(--green);font-size:.93rem}
+@media(max-width:480px){.psLearn,.psBack{font-size:.87rem}#tools:has(.psBack){gap:3px}.brand:has(+ #tools .psBack) svg{display:none}}
