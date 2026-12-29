@@ -5,7 +5,8 @@ const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>stor
 const ctx=()=>{let box={localStorage:storage,window:{addEventListener(){}},document:{querySelector(){return {}},addEventListener(){}}};
 vm.runInNewContext(base+';this.bank=bankPs;this.next=(m,s)=>{session=s;return build(m)}',box);return box};
 let context=ctx();
-const bank=context.bank.flat();assert.equal(new Set(bank.map(q=>q.prompt)).size,500);
+const bank=context.bank.flat();assert.equal(new Set(bank.map(q=>q.prompt)).size,1000);
+assert.deepEqual(Array.from(context.bank,g=>g.length),[200,200,200,200,200]);
 const indexed=new Map(bank.map(q=>[q.prompt,q]));
 for(const q of bank){
  assert.equal(q.options.length,q.topic===4?5:4);
@@ -35,9 +36,36 @@ for (let mode of [-2,-1,0,1,2,3,4,99]){
     assert(!prev.includes(q.prompt),'Repeated in last 10');
     assert(!used.has(q.prompt),'Repeated in cycle');
     prev.push(q.prompt);if(prev.length>10)prev.shift();
-    used.add(q.prompt);if(used.size===100){cycles++;used.clear()}
+    used.add(q.prompt);if(used.size===200){cycles++;used.clear()}
   }
   last={items};
  }
 }
 assert.equal(patternDupes,0);console.log({sessions,cycles,patternDupes});
+
+// Pemakai bank 500 soal dapat berada di awal, tengah, atau akhir putaran lama.
+for(const full of [true,false]){
+ const step=full?10:5;
+ for(let cursor=0;cursor<=100;cursor+=step){
+  store.clear();
+  const key=full?'ruangCAT.psikotes.lengkap.v2':'ruangCAT.psikotes.singkat.v2';
+  const decks=Array.from({length:5},(_,t)=>({
+    deck:Array.from({length:100},(_,j)=>(j*37+13*t)%100),cursor
+  }));
+  store.set(key,JSON.stringify(decks));
+  const screen=ctx();
+  const past=decks.map(r=>new Set(r.deck.slice(0,r.cursor)));
+  for(let i=cursor;i<200;i+=step){
+   const batch=screen.next(full?-2:-1,null);
+   assert.equal(batch.length,5*step);
+   assert.equal(new Set(batch.map(q=>q.group)).size,batch.length);
+   for(const q of batch){
+    const id=screen.bank[q.topic].findIndex(item=>item.prompt===q.prompt);
+    assert.ok(id>=0&&!past[q.topic].has(id));
+    past[q.topic].add(id);
+   }
+  }
+  assert.ok(past.every(s=>s.size===200));
+ }
+}
+console.log('OK: migrasi putaran lama pada 11 posisi paket lengkap dan 21 posisi paket singkat.');

@@ -23,7 +23,8 @@ function loadDecks(full){
     const data=JSON.parse(localStorage.getItem(full?fullKey:shortKey));
     if(!Array.isArray(data)||data.length!==bankPs.length)return empty();
     const valid=data.every((r,t)=>{
-      const size=bankPs[t].length;
+      // Bank lama mempunyai 100 soal pertama yang sama di setiap bagian.
+      const size=r?.deck?.length===100?100:bankPs[t].length;
       return r && Array.isArray(r.deck) && (r.deck.length===size||!r.deck.length) &&
         new Set(r.deck).size===r.deck.length && r.deck.every(i=>Number.isInteger(i)&&i>=0&&i<size) &&
         Number.isInteger(r.cursor)&&r.cursor>=0&&r.cursor<=r.deck.length&&r.cursor%(full?10:5)===0 &&
@@ -63,6 +64,14 @@ function newDeck(pool,size,avoid){
 }
 function draw(topic,size,state){
   const pool=bankPs[topic];
+  if(state.deck.length===100&&pool.length===200){
+    // Pertahankan seluruh awalan yang telah dibagikan di browser ini.
+    const prefix=state.deck.slice(0,state.cursor);
+    const seen=new Set(prefix);
+    const rest=pool.map((_,i)=>i).filter(i=>!seen.has(i));
+    const order=newDeck(rest.map(i=>pool[i]),size,new Set());
+    state.deck=prefix.concat(order.map(i=>rest[i]));
+  }
   if(state.cursor===state.deck.length){
     const avoid=new Set(state.deck.slice(-10));
     const last=new Set((session?.items??[]).filter(q=>q.topic===topic).map(q=>q.prompt));
@@ -100,7 +109,9 @@ function save(){
   try{ localStorage.setItem(storageKey,JSON.stringify(session)); }catch{ warning(); }
 }
 function menu(){
-  const next=1+(loadDecks(true)[0].cursor%100)/10;
+  const sectionSize=bankPs[0].length;
+  const next=1+(loadDecks(true)[0].cursor%sectionSize)/10;
+  const bankSize=bankPs.reduce((sum,part)=>sum+part.length,0);
   tools.innerHTML=session?.done?'<button data-action="review">Hasil terakhir</button>':'';
   view.innerHTML=`<section class="hero"><img src="pelabuhan.svg" alt=""><div class="heroText">
     <div class="kicker">BEA CUKAI · SMA / SEDERAJAT</div>
@@ -111,7 +122,7 @@ function menu(){
     <span>50 soal · 30 menit</span><span>25 soal · 15 menit</span></div></div></section>
     <section class="psSections"><div class="row" style="flex-wrap:wrap"><h2>Latihan per bagian</h2><a href="#psProgress">Grafik dan riwayat</a></div>
     <p class="muted">5 soal · 3 menit per bagian</p>
-    <div class="psRotation"><strong>500 soal</strong><span>Latihan lengkap berikutnya · sesi ${next} dari 10. Setiap sesi berisi 10 soal per bagian tanpa pengulangan dalam satu putaran di browser ini. Latihan singkat dan per bagian punya rotasi terpisah dari latihan lengkap.</span></div>
+    <div class="psRotation"><strong>${bankSize.toLocaleString('id-ID')} soal</strong><span>Latihan lengkap berikutnya · sesi ${next} dari ${sectionSize/10}. Setiap sesi berisi 10 dari ${sectionSize} soal per bagian tanpa pengulangan dalam satu putaran di browser ini. Latihan singkat dan per bagian punya rotasi terpisah dari latihan lengkap.</span></div>
     <div class="practiceList">${topics.map(([name,hint],i)=>`<button data-action="start" data-index="${i}">${name}<span class="muted">${hint}</span></button>`).join('')}
       <a class="koranLink" href="tes-koran.html">Tes Koran<span class="muted">Latihan terpisah · Pilih 1–15 menit dan pantau konsistensi tiap interval.</span></a>
     </div></section>
