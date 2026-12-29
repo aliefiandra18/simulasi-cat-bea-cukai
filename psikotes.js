@@ -117,7 +117,7 @@ function menu(){
     <div class="kicker">BEA CUKAI · SMA / SEDERAJAT</div>
     <h1>Simulasi Psikotes</h1>
     <p>Petugas Lalu Lintas Barang Impor, Ekspor, dan Barang Kena Cukai</p>
-    <div class="psStart"><button class="gold" data-action="start" data-index="-2">Latihan lengkap</button>
+    <div class="psStart"><button class="gold" data-action="start" data-index="-2">Mulai simulasi</button>
     <span>50 soal · 30 menit</span></div></div></section>
     <section class="psSections"><div class="row" style="flex-wrap:wrap"><h2>Latihan per bagian</h2><a href="#psProgress">Grafik dan riwayat</a></div>
     <p class="muted">5 soal · 3 menit per bagian</p>
