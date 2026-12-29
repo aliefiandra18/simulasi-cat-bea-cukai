@@ -12,18 +12,29 @@ function icon(name,size=20){
 }
 const $=selector=>document.querySelector(selector);
 const view=$('#view'),tools=$('#tools'),dialog=$('#dialog');
-const studying=new URLSearchParams(window.location.search).get('mode')==='belajar';
-const key=studying?'ruangCAT.skb100.belajar.v1':'ruangCAT.skb100.20261228.v1';
+const params=new URLSearchParams(window.location.search);
+const studying=params.get('mode')==='belajar';
+const topics=[...new Set(questions.map(item=>item.topic))];
+const requested=studying?params.get('topik'):null;
+const focusTopic=topics.includes(requested)?requested:'';
+const choosing=studying&&!focusTopic&&requested!=='semua';
+const focusSize=20;
+const total=focusTopic?focusSize:100;
+const examKey='ruangCAT.skb100.20261228.v1';
+const mixedKey='ruangCAT.skb100.belajar.v1';
+const topicKey=name=>mixedKey+'.'+name;
+const key=!studying?examKey:focusTopic?topicKey(focusTopic):mixedKey;
+const indexes=Array.from({length:total},(_,i)=>i);
 const studyLink='<a class="learnLink" href="?mode=belajar">Mode belajar</a>';
 if(studying)document.title='Mode belajar • SKB Bea Cukai';
 const backToCAT='<a class="studyBack" href="./">Kembali ke CAT</a>';
 const letters='ABCD';
 const duration=90*60*1000;
-const indexes=Array.from({length:100},(_,i)=>i);
-const topics=[...new Set(questions.map(item=>item.topic))];
 const choiceIndexes=Array.from(letters,(_,i)=>i);
 function createSession(start,previous,untimed=false){
- const {order,used}=drawBank(questions,previous);
+ const {order,used}=untimed&&focusTopic
+  ?drawTopic(questions,focusTopic,previous,focusSize)
+  :drawBank(questions,previous);
  // Index choice permutations by original question ID, even when its position changes.
  const options={};
  for(const id of order){
@@ -37,7 +48,7 @@ function createSession(start,previous,untimed=false){
  }
  return {
   start,deadline:untimed?null:start+duration,order,used,rotationSize:questions.length,options,
-  answers:indexes.map(()=>null),flags:indexes.map(()=>false),position:0,end:null
+  answers:order.map(()=>null),flags:order.map(()=>false),position:0,end:null
  };
 }
 
@@ -64,14 +75,18 @@ function formatTime(ms){
 function noStorage(){
  $('#warning').textContent='Penyimpanan browser tidak tersedia. Jawaban dan hasil baru hanya bertahan selama halaman ini terbuka.';
 }
-function read(){
+function read(storageKey=key){
  try{
-  const data=JSON.parse(localStorage.getItem(key));
-  if(data?.answers?.length===100 && data.flags?.length===100 && data.deadline===(studying?null:data.start+duration) && indexes.includes(data.position))return data;
+  const size=storageKey.startsWith(mixedKey+'.')?focusSize:100;
+  const data=JSON.parse(localStorage.getItem(storageKey));
+  if(data?.answers?.length===size && data.flags?.length===size &&
+     data.deadline===(storageKey===examKey?data.start+duration:null) &&
+     Number.isInteger(data.position)&&data.position>=0&&data.position<size)return data;
  }catch{noStorage()}
  return null;
 }
 function loadSession(){
+ if(choosing)return null;
  const saved=read();
  if(!studying)recordAttempt(saved);
  if(studying&&!saved){
@@ -117,12 +132,59 @@ const cancel='<button data-act="close">Kembali</button>';
 function askFinish(){
  const empty=session.answers.filter(a=>a===null).length;
  if(studying){
-  showModal('Akhiri sesi belajar?',`<p>Kamu sudah menjawab ${100-empty} dari 100 soal. Setelah selesai, kamu bisa meninjau semua pembahasan, termasuk soal yang masih kosong.</p><p>Kalau ingin melanjutkan nanti, pilih Kembali lalu tekan Kembali ke CAT.</p>`,cancel+'<button class="primary" data-act="finish">Lihat rangkuman</button>');
+  showModal('Akhiri sesi belajar?',`<p>Kamu sudah menjawab ${total-empty} dari ${total} soal. Setelah selesai, kamu bisa meninjau semua pembahasan, termasuk soal yang masih kosong.</p><p>Kalau ingin melanjutkan nanti, pilih Kembali lalu tekan Kembali ke CAT.</p>`,cancel+'<button class="primary" data-act="finish">Lihat rangkuman</button>');
   return;
  }
  const flagged=session.flags.filter(Boolean).length;
  showModal('Akhiri simulasi?',`<p>${100-empty} soal terjawab, ${empty} masih kosong, dan ${flagged} ditandai ragu-ragu.</p><p>Semua pilihan yang tersimpan akan dinilai, termasuk yang ditandai. Setelah selesai, jawaban dikunci.</p>`,cancel+'<button class="primary" data-act="finish">Selesai &amp; lihat nilai</button>');
 }
+function topicMenu(){
+ const mixed=read(mixedKey),exam=read(examKey);
+ tools.innerHTML=backToCAT;
+ function stats(attempt,name){
+  let answered=0,right=0;
+  attempt?.answers.forEach((answer,i)=>{
+   if(answer===null)return;
+   const q=questionAt(attempt,i);
+   if(name&&q.topic!==name)return;
+   answered++;
+   if(answer===q.key)right++;
+  });
+  return {answered,right};
+ }
+ function card(name){
+  const saved=name?read(topicKey(name)):mixed;
+  const size=name?focusSize:100;
+  const {answered,right}=stats(saved);
+  const action=saved?.end?'Lihat hasil':answered||saved?.position?'Lanjutkan':'Mulai';
+  const detail=saved?.end||answered?`${answered}/${size} dijawab · ${right} benar`:
+   name?`${size} soal per sesi`:'100 soal · 10 soal per topik';
+  // Jangan tampilkan kunci atau hasil ujian yang sedang berjalan.
+  const notes=[];
+  if(name){
+   for(const [label,attempt] of [['Campuran',mixed],['Simulasi',exam?.end?exam:null]]){
+    const stat=stats(attempt,name);
+    if(stat.answered)notes.push(`${label} · ${stat.right} dari ${stat.answered} benar`);
+   }
+  }
+  return `<a class="topicCard${name?'':' mixedCard'}" href="?mode=belajar&amp;topik=${encodeURIComponent(name||'semua')}">
+   <div class="row"><h3>${name||'Semua topik'}</h3><span>${action} →</span></div>
+   <p>${detail}</p>
+   ${answered? `<div class="bar"><div style="width:${100*answered/size}%"></div></div>`:''}
+   ${notes.map(note=>'<small>'+note+'</small>').join('')}
+  </a>`;
+ }
+ view.innerHTML=`<section class="topicMenu">
+  <div class="studyTitle">${icon('book',19)}Mode belajar <span>Tanpa timer</span></div>
+  <h1>Pilih topik</h1>
+  <p class="muted">Pilih materi yang ingin kamu latih. Setiap jawaban langsung membuka pembahasan A–D. Progres tiap topik tersimpan di browser ini.</p>
+  ${card('')}
+  <h2>Fokus satu topik</h2>
+  <p class="muted">20 soal acak dari 120 soal per topik. Hasil campuran dan simulasi terakhir yang tersedia bisa membantumu memilih materi.</p>
+  <div class="topicGrid">${topics.map(card).join('')}</div>
+ </section>`;
+}
+
 function intro(){
  tools.innerHTML=`<button class="plain" data-act="history">Riwayat</button><button class="plain" data-act="help">${icon('help')} Panduan</button>`;
  view.replaceChildren($('#welcome').content.cloneNode(true));
@@ -131,8 +193,8 @@ function intro(){
 function summary(){
  const right=indexes.filter(i=>outcome(i)==='correct').length;
  const wrong=indexes.filter(i=>outcome(i)==='wrong').length;
- const empty=100-right-wrong;
- if(studying)return `<section class="summary"><div><div class="kicker">HASIL BELAJAR</div>
+ const empty=total-right-wrong;
+ if(studying)return `<section class="summary"><div><div class="kicker">HASIL BELAJAR · ${focusTopic||'Semua topik'}</div>
  <div class="score">${right} <small>jawaban benar</small></div>
  <div>Terpisah dari nilai simulasi</div></div>
  <div class="counts"><div><b>${wrong}</b>Salah</div><div><b>${empty}</b>Kosong</div></div>
@@ -158,11 +220,11 @@ function grid(list,current,done){
 function examMap(){
  const answered=session.answers.filter(a=>a!==null).length;
  const flagged=session.flags.filter(Boolean).length;
- return `<div class="row"><h3>Navigasi soal</h3><b>${answered}/100</b></div>
- <div class="bar"><div style="width:${answered}%"></div></div>
- <div class="legend">${studying?`<span style="--dot:var(--green)">Benar ${indexes.filter(i=>outcome(i)==='correct').length}</span><span style="--dot:var(--red)">Salah ${indexes.filter(i=>outcome(i)==='wrong').length}</span>`:`<span style="--dot:var(--green)">Dijawab ${answered}</span>`}<span style="--dot:#c9d6df">Kosong ${100-answered}</span><span style="--dot:#f5b433">Ragu-ragu ${flagged}</span></div>
+ return `<div class="row"><h3>Navigasi soal</h3><b>${answered}/${total}</b></div>
+ <div class="bar"><div style="width:${100*answered/total}%"></div></div>
+ <div class="legend">${studying?`<span style="--dot:var(--green)">Benar ${indexes.filter(i=>outcome(i)==='correct').length}</span><span style="--dot:var(--red)">Salah ${indexes.filter(i=>outcome(i)==='wrong').length}</span>`:`<span style="--dot:var(--green)">Dijawab ${answered}</span>`}<span style="--dot:#c9d6df">Kosong ${total-answered}</span><span style="--dot:#f5b433">Ragu-ragu ${flagged}</span></div>
  <div class="grid">${grid(indexes,session.position,false)}</div>
- <div class="sideEnd"><button data-act="empty" ${answered===100?'disabled':''}>Cari soal kosong</button>
+ <div class="sideEnd"><button data-act="empty" ${answered===total?'disabled':''}>Cari soal kosong</button>
  <button class="end" data-act="ask">${studying?'Selesaikan belajar':'Selesaikan ujian'}</button>
  ${studying?'':`<button class="plain" data-act="history">Riwayat nilai</button>
  ${studyLink}<small class="muted">Waktu simulasi tetap berjalan jika kamu membuka mode belajar.</small>`}</div>`;
@@ -172,14 +234,14 @@ function selectFilter(id,caption,options,value){
 }
 function reviewMap(list){
  const statuses=[['all','Semua jawaban'],['wrong','Jawaban salah'],['blank','Belum dijawab'],['flagged','Ragu-ragu'],['correct','Jawaban benar']];
- const rows=topics.map(t=>{
+ const rows=focusTopic?[]:topics.map(t=>{
   const right=indexes.filter(i=>questionAt(session,i).topic===t&&outcome(i)==='correct').length;
   return `<div class="row"><span>${t}</span><b>${right} / 10</b></div>`;
  });
  return `<div class="row"><h3>Filter pembahasan</h3><b>${list.length} soal</b></div>
  ${selectFilter('status','Status jawaban',statuses,filter)}
- ${selectFilter('topic','Topik soal',[['','Semua topik'],...topics.map(t=>[t,t])],topic)}
- <details><summary>Jumlah benar per topik</summary>${rows.join('')}</details>
+ ${focusTopic?'':selectFilter('topic','Topik soal',[['','Semua topik'],...topics.map(t=>[t,t])],topic)+
+ '<details><summary>Jumlah benar per topik</summary>'+rows.join('')+'</details>'}
  <div class="grid">${grid(list,reviewIndex,true)}</div>
  <div class="legend"><span style="--dot:var(--green)">Benar</span><span style="--dot:var(--red)">Salah</span><span style="--dot:#c9d6df">Kosong</span></div>`;
 }
@@ -244,7 +306,7 @@ function questionPanel(list,current,done){
    <p>${q.topic} · Pembahasan tiap pilihan</p></div>`:
    '<p class="muted studyHint">Pilih satu jawaban untuk membuka pembahasan A–D. Pilihanmu langsung dikunci.</p>';
  }
- return `${studyTitle}<div class="row"><h2>Soal ${current+1} <span>/ 100</span></h2>${done?'':flagButton}</div>${result}
+ return `${studyTitle}${focusTopic?'<p class="focusName">'+focusTopic+'</p>':''}<div class="row"><h2>Soal ${current+1} <span>/ ${total}</span></h2>${done?'':flagButton}</div>${result}
  ${q.story?`<section class="dossier"><small>STUDI KASUS · ${q.step+1} DARI 2</small><h3>${q.title}</h3><p>${q.story}</p></section>`:''}
  <p class="prompt">${q.task||q.prompt}</p>${termsBar(q,explain)}${feedback}${options}
  ${explain?`<a href="${q.ref}" target="_blank" rel="noopener noreferrer">Baca rujukan materi</a>`:''}
@@ -255,13 +317,14 @@ function questionPanel(list,current,done){
  </div>`;
 }
 function render(){
+ if(choosing){topicMenu();return}
  if(!session){intro();return}
  if(!studying&&!session.end&&Date.now()>=session.deadline){finish();return}
  const done=Boolean(session.end);
  const list=done?subset():indexes;
  const current=done?reviewIndex:session.position;
  const mapButton=`<button class="mobile" data-act="map">${done?'Filter':'Nomor'}</button>`;
- if(studying)tools.innerHTML=backToCAT+mapButton+(done?'<button class="desktop" data-act="top">Rangkuman</button>':'<button class="desktop" data-act="ask">Selesai</button>');
+ if(studying)tools.innerHTML='<a class="studyBack" href="?mode=belajar">Pilih topik</a>'+mapButton+(done?'<button class="desktop" data-act="top">Rangkuman</button>':'<button class="desktop" data-act="ask">Selesai</button>');
  else if(done)tools.innerHTML=mapButton+'<button data-act="top">Lihat skor</button>';
  else if(!$('#time')){
   tools.innerHTML=`<div class="flex" id="timer" role="timer" aria-label="Sisa waktu">${icon('clock',18)}<span id="time"></span></div>${mapButton}<button class="desktop" data-act="ask">Selesai</button>`;
@@ -302,11 +365,11 @@ document.addEventListener('click',event=>{
  case 'dictionary':openGlossary(false);return;
  case 'terms':openGlossary(true);return;
  case 'help':
-  showModal('Panduan SKB CAT','<ul><li>Mode belajar tidak memakai timer. Pilihan pertama langsung dikunci dan pembahasan tiap opsi terbuka. Kembali ke CAT untuk keluar, lalu buka Mode belajar lagi di browser yang sama untuk melanjutkan.</li><li>Setiap sesi mengambil 100 soal secara acak dari 1.200 soal, masing-masing 10 soal per topik. Soal tidak berulang selama satu putaran 12 sesi di browser yang sama.</li><li>Setiap studi kasus baru memiliki dua pertanyaan berurutan. Tombol Istilah soal menampilkan kepanjangan dan arti istilah. Dalam simulasi, waktu tetap berjalan saat kamus terbuka.</li><li>Timer dimulai saat kamu menekan Mulai simulasi. Urutan soal dan pilihan A–D tetap sama sampai sesi berakhir.</li><li>Pilih A–D, lalu tekan Selanjutnya. Klik nomor untuk berpindah langsung. Titik hijau pada nomor kuning berarti sudah dijawab.</li><li>Jawaban disimpan di browser ini. Waktu simulasi tetap berjalan saat tab ditutup.</li><li>Gunakan tarif dan kurs pada soal. Jika tidak disebutkan, gunakan ketentuan yang dirujuk dalam modul. Abaikan pembulatan dan pungutan tambahan.</li><li>Tekan Selesai untuk mengunci jawaban dan membuka hasil.</li></ul>',cancel);return;
+  showModal('Panduan SKB CAT','<ul><li>Mode belajar tidak memakai timer. Pilihan pertama langsung dikunci dan pembahasan tiap opsi terbuka. Kembali ke CAT untuk keluar, lalu buka Mode belajar lagi di browser yang sama untuk melanjutkan.</li><li>Pilih topik untuk berlatih 20 soal per sesi. Progres tiap topik disimpan terpisah. Simulasi dan belajar semua topik mengambil 100 soal secara acak dari 1.200 soal, masing-masing 10 soal per topik. Soal tidak berulang selama satu putaran 12 sesi di browser yang sama.</li><li>Setiap studi kasus baru memiliki dua pertanyaan berurutan. Tombol Istilah soal menampilkan kepanjangan dan arti istilah. Dalam simulasi, waktu tetap berjalan saat kamus terbuka.</li><li>Timer dimulai saat kamu menekan Mulai simulasi. Urutan soal dan pilihan A–D tetap sama sampai sesi berakhir.</li><li>Pilih A–D, lalu tekan Selanjutnya. Klik nomor untuk berpindah langsung. Titik hijau pada nomor kuning berarti sudah dijawab.</li><li>Jawaban disimpan di browser ini. Waktu simulasi tetap berjalan saat tab ditutup.</li><li>Gunakan tarif dan kurs pada soal. Jika tidak disebutkan, gunakan ketentuan yang dirujuk dalam modul. Abaikan pembulatan dan pungutan tambahan.</li><li>Tekan Selesai untuk mengunci jawaban dan membuka hasil.</li></ul>',cancel);return;
  case 'close':dialog.close();return;
  case 'again':
   if(studying){
-   showModal('Mulai sesi belajar baru?', '<p>Rangkuman ini akan diganti dengan 100 soal acak baru tanpa timer. Riwayat nilai simulasi tetap tersimpan.</p>',cancel+'<button data-act="start" class="primary">Mulai belajar</button>');return;
+   showModal('Mulai sesi belajar baru?', `<p>Rangkuman ini akan diganti dengan ${total} soal acak baru tanpa timer. Riwayat nilai simulasi tetap tersimpan.</p>`,cancel+'<button data-act="start" class="primary">Mulai belajar</button>');return;
   }
   showModal('Ulangi latihan?', '<p>Skor saat ini tetap ada di riwayat. Pembahasan sesi ini akan diganti. Sistem akan memilih 100 soal acak dari bank 1.200 soal dan mengacak pilihan A–D. Waktu latihan kembali ke 90 menit.</p>',cancel+'<button data-act="start" class="primary">Mulai lagi</button>');return;
  case 'start':
@@ -356,11 +419,12 @@ function syncSession(){
  render();
 }
 window.addEventListener('storage',event=>{
- if(event.key===key)syncSession();
+ if(choosing&&event.key?.startsWith('ruangCAT.skb100.'))topicMenu();
+ else if(event.key===key)syncSession();
 });
 window.addEventListener('pageshow',event=>{
  // Halaman yang dipulihkan dari cache bisa tertinggal dari tab lain.
- if(event.persisted&&read())syncSession();
+ if(event.persisted&&(choosing||read()))syncSession();
 });
 render();
 if(!studying){

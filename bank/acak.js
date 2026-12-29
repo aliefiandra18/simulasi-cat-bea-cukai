@@ -46,3 +46,27 @@ function drawBank(bank,previous){
  const seen=[...used,...order];
  return {order,used:seen.length===bank.length?[]:seen};
 }
+
+// Acak blok utuh agar dua soal satu kasus tetap berurutan.
+function drawTopic(bank,name,previous,size){
+ const last=new Set(previous?.order??[]);
+ const used=new Set(previous?.rotationSize===bank.length?previous.used:[]);
+ const pairs=new Map(),singles=[];
+ let remaining=0;
+ bank.forEach((q,id)=>{
+  if(q.topic!==name||used.has(id))return;
+  remaining++;
+  if(q.caseId===undefined)singles.push([id]);
+  else{
+   if(!pairs.has(q.caseId))pairs.set(q.caseId,[]);
+   pairs.get(q.caseId).push(id);
+  }
+ });
+ // Bagi 10 kasus ke enam sesi. Pada awal putaran, hindari sesi terakhir.
+ const nPairs=Math.ceil(pairs.size/(remaining/size));
+ const take=(blocks,n)=>shuffled(blocks.filter(group=>group.every(id=>!last.has(id)))).slice(0,n);
+ const blocks=[...take([...pairs.values()],nPairs),...take(singles,size-2*nPairs)];
+ const order=shuffled(blocks).flat();
+ if(order.length!==size)throw Error('Rotasi topik tidak valid');
+ return {order,used:remaining===size?[]:[...used,...order]};
+}

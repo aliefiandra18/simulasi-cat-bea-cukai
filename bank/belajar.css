@@ -44,3 +44,22 @@ dialog.glossary[open]{display:flex;flex-direction:column;gap:12px}
  .studyTitle,.studyBack{font-size:.86rem}
  .summaryActions{width:100%}
 }
+.topicMenu{max-width:950px;margin:auto}
+.topicMenu h1{font-size:clamp(2rem,5vw,2.6rem);letter-spacing:-1.5px;margin:8px 0 12px}
+.topicMenu h2{margin-bottom:6px}
+.topicGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.topicCard{display:block;border:1px solid var(--border);background:white;color:var(--ink);padding:18px 22px;text-decoration:none;border-radius:16px}
+.topicCard:hover,.topicCard:focus-visible{border-color:var(--green);background:#f7fffd}
+.topicCard .row{flex-wrap:wrap;gap:4px 12px}
+.topicCard .row span{color:var(--green);font-size:.9rem}
+.topicCard p,.topicCard small{display:block;margin-top:6px;color:var(--muted);font-weight:450}
+.topicCard .bar{margin:12px 0 6px}
+.mixedCard,.mixedCard:hover,.mixedCard:focus-visible{background:#092f48;color:white;margin:20px 0 28px}
+.mixedCard .row span{color:#ffcf75}.mixedCard p{color:#e1eef3}
+.mixedCard .bar{background:#476479}.mixedCard .bar div{background:#a7ebd6}
+.focusName{font-size:.94rem;color:var(--muted);margin-bottom:12px}
+@media(max-width:760px){
+ .topicGrid{grid-template-columns:1fr;gap:10px}
+ .topicCard{padding:16px}
+ .topicCard h3{font-size:1rem}
+}
