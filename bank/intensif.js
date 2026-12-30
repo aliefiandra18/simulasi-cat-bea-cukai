@@ -3,10 +3,10 @@ const intensive=(()=>{
  const specs=[
   ['Ketelitian dan konsentrasi',60,10,'Bandingkan kode per kelompok. Periksa nol di depan, huruf kapital, dan posisi digit.',0],
   ['Penalaran numerik',30,20,'Tulis satuan dan cari nilai satu bagian sebelum menghitung rasio, persen, atau laju.',1],
-  ['Verbal dan analogi',30,15,'Nyatakan hubungan pasangan pertama dalam satu kalimat, lalu uji setiap opsi.',2],
+  ['Verbal dan analogi',30,15,'Pisahkan fakta dari asumsi. Cari satu contoh yang membantah klaim dan uji apakah hubungan bisa dibalik.',2],
   ['Logika analitis',25,20,'Susun urutan dalam tabel. Bedakan syarat yang perlu dan syarat yang cukup.',2],
-  ['Figural dan spasial',30,20,'Tandai satu sudut gambar. Ikuti posisinya saat diputar atau dicerminkan sebelum membandingkan pilihan.',3],
-  ['Memori dan daya ingat',20,10,'Kelompokkan data menjadi pasangan kode, muatan, dan tujuan. Tutup catatan lalu panggil kembali dari ingatan.',null],
+  ['Figural dan spasial',30,20,'Uji aturan orientasi dan tumpang tindih pada dua baris contoh. Untuk kubus, periksa urutan tiga sisi di satu sudut.',3],
+  ['Memori dan daya ingat',20,10,'Hafalkan urutan baris dan pasangan kode, muatan, serta tujuan. Latih mengingat tetangga tiap baris tanpa melihat tabel.',null],
   ['Kepribadian',100,25,'Gunakan pengalaman nyata saat menilai kebiasaan kerja. Tidak ada jawaban ideal atau skor kepribadian.',4],
   ['Tes Koran',null,15,'Latih penjumlahan pasangan digit. Gunakan angka satuan untuk menentukan ganjil atau genap.',null]
  ].map(([name,count,minutes,tip,link])=>({name,count,minutes,tip,link,ms:minutes*60000}));
@@ -46,9 +46,15 @@ const intensive=(()=>{
    }
    return shuffle(out);
   }
-  const verbal=q=>/^(logic(10|11|21|22|23|32|35|37|41|46)|plus-2-[56]|lanjut-2-[6789])$/.test(q.group);
+  const hots=bank[3][0].group.startsWith('fig');
+  const verbal=q=>hots?q.group.startsWith('baca'):/^(logic(10|11|21|22|23|32|35|37|41|46)|plus-2-[56]|lanjut-2-[6789])$/.test(q.group);
   const words=bank[2].filter(verbal);
   const logical=bank[2].filter(q=>!verbal(q));
+  let figures;
+  if(hots){
+   figures=sample(bank[3],30);
+  }else{
+  // Pertahankan konsumsi angka acak untuk memulihkan sesi intensif versi awal.
   // Diagram dibentuk dari posisi asli, bukan dari teks opsi.
   const svg=(w,h,body,alt)=>`<svg class="diagram" role="img" aria-label="${alt}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
   function tile(points){
@@ -61,7 +67,8 @@ const intensive=(()=>{
   const flip=i=>i+2-2*(i%3);
   const ops=[i=>i,rot,i=>rot(rot(i)),i=>rot(rot(rot(i))),flip,i=>8-flip(i),i=>flip(rot(i)),i=>rot(flip(i))];
   const instructions=['','diputar 90° searah jarum jam','diputar 180°','diputar 90° berlawanan arah jarum jam','dicerminkan dari kiri ke kanan','dicerminkan dari atas ke bawah','dicerminkan pada diagonal kiri atas ke kanan bawah','diputar 90° searah jarum jam setelah dicerminkan dari kiri ke kanan'];
-  const figures=[],seen=new Set();
+  figures=[];
+  const seen=new Set();
   while(figures.length<14){
    const src=shuffle(range(9)).slice(0,3);
    const variants=ops.map(op=>src.map(op));
@@ -101,11 +108,26 @@ const intensive=(()=>{
    figures.push(choice('Denah menunjukkan tinggi tumpukan kubus. Dilihat dari arah panah di bawah, bagaimana siluet tampak depan?'+drawing,
     opts[0],opts.slice(1),'Tumpukan yang lebih tinggi menentukan siluet tiap kolom. Ambil maksimum depan dan belakang dari kiri, yaitu '+max.join(', ')+'.'));
   }
+  }
   const goods=shuffle(['Teh','Kopi','Kertas','Kain','Kaca','Sepatu','Beras','Gula','Kakao','Rotan']);
   const cities=shuffle(['Medan','Bitung','Ambon','Batam','Sorong','Padang','Kupang','Palu','Dumai','Kendari']);
   const codes=shuffle([...'ABCDHKLMPT']).map(c=>c+(10+rand(90)));
   const manifest=codes.map((code,i)=>[code,goods[i],cities[i]]);
-  const recall=shuffle(manifest.flatMap(([code,item,city])=>{
+  const recall=shuffle(manifest.flatMap(([code,item,city],i)=>{
+   if(hots){
+    const next=manifest[(i+1)%10],prev=manifest[(i+9)%10];
+    const neighbor=rand(2)?next:prev;
+    const direction=neighbor===next?'setelah':'sebelum';
+    const pair=r=>r[1]+' – '+r[2];
+    const pos=i===0||i===9?' (urutan melingkar, baris terakhir tersambung ke baris pertama)':'';
+    const a=choice('Pasangan muatan dan tujuan mana yang sesuai dengan kode '+code+'?',pair(manifest[i]),
+      [item+' – '+next[2],prev[1]+' – '+city,pair(next)],
+      'Baris '+(i+1)+' menghubungkan '+code+' dengan '+item+' dan '+city+'. Periksa kedua atribut, karena satu saja belum cukup.');
+    const b=choice('Apa kode baris tepat '+direction+' kiriman ke '+city+'?'+pos,neighbor[0],
+      [code,(neighbor===next?prev:next)[0],manifest[(i+2)%10][0]],
+      'Tujuan '+city+' ada di baris '+(i+1)+'. Baris tepat '+direction+'nya memuat '+neighbor[1]+' dengan kode '+neighbor[0]+'.');
+    return [a,b];
+   }
    const ask=(label,value,list)=>choice(label,value,shuffle(list.filter(v=>v!==value)).slice(0,3),'Dalam tabel awal, '+code+' memuat '+item+' dengan tujuan '+city+'.');
    return [ask('Muatan apa yang memiliki kode '+code+'?',item,goods),ask('Ke kota mana kiriman '+item+' dikirim?',city,cities)];
   }));

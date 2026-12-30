@@ -27,7 +27,7 @@
   dialog.close();
   state=s;
   if(!state){landing();return}
-  pack=generate(state.seed,bankPs);
+  pack=generate(state.seed,state.bankVersion===2?bankHots:bankPs);
   if(catchUp(state,Date.now()))save();
   render();
  }
@@ -42,14 +42,14 @@
   tools.innerHTML=link;
   view.innerHTML=`<section class="hero"><img src="pelabuhan.svg" alt=""><div class="heroText">
    <div class="kicker">PSIKOTES · LATIHAN MANDIRI</div><h1>Simulasi<br>Intensif</h1>
-   <p>8 subtes · 135 menit<br>295 soal dan Tes Koran</p>
+   <p>8 subtes · 135 menit · HOTS<br>295 soal dan Tes Koran</p>
    <div class="intActions">${btn('start','Mulai simulasi','gold')}${historyLink}</div></div></section>
    <section class="brief"><div class="panel"><h2>Urutan subtes</h2>
    ${specs.map((s,i)=>`<div class="schedule"><b>${i+1}</b><span>${s.name}<small>${s.count?s.count+' soal':'Angka acak'}</small></span><strong>${s.minutes} menit</strong></div>`).join('')}</div>
    <div class="panel"><h2>Sebelum mulai</h2><ul>
    <li>Setiap subtes punya timer sendiri. Saat waktu habis, subtes berikutnya langsung dimulai tanpa jeda. Waktu terus berjalan meskipun tab ditutup.</li>
    <li>Kamu boleh berpindah soal di subtes aktif. Setelah dikunci, jawaban tidak bisa diubah dan sisa waktu tidak dibawa ke subtes berikutnya.</li>
-   <li>Memori dimulai dengan 2 menit menghafal tabel dan dilanjutkan 8 menit menjawab tanpa melihat tabel.</li>
+   <li>Memori dimulai dengan 2 menit menghafal isi dan urutan baris tabel dan dilanjutkan 8 menit menjawab tanpa melihat tabel.</li>
    <li>Untuk Tes Koran, tekan <b>1</b> jika jumlah kedua angka ganjil dan <b>0</b> jika genap.</li>
    <li>Gunakan satu tab. Riwayat intensif tersimpan di browser ini, terpisah dari latihan harian.</li></ul>
    <p class="muted">Paket latihan mandiri. Susunan, durasi, dan skor bukan ketentuan resmi seleksi CPNS.</p></div></section>${historyPanel}`;
@@ -71,7 +71,7 @@
     <div class="track">${specs.map((x,k)=>`<span class="${k<i?'locked':k===i?'active':''}"></span>`).join('')}</div></section>`;
   if(memoryScreen){
    view.innerHTML=header+`<section class="panel memory"><h2>Hafalkan tabel · <span id="recall"></span></h2>
-    <p>Tabel akan tertutup otomatis. Ingat hubungan antara kode, muatan, dan kota tujuan. Waktu menghafal termasuk dalam 10 menit subtes ini.</p>${table()}
+    <p>Tabel akan tertutup otomatis. Ingat urutan baris serta hubungan antara kode, muatan, dan kota tujuan. Waktu menghafal termasuk dalam 10 menit subtes ini.</p>${table()}
     ${btn('hide','Saya siap menjawab','primary')}</section>`;
   }else if(i===7){
    view.innerHTML=header+`<section class="panel paper"><p>Jumlahkan kedua angka. Tekan 1 untuk ganjil atau 0 untuk genap.</p>
@@ -193,7 +193,8 @@
   if(action==='reset'&&state?.step===8){dialog.close();landing();window.scrollTo(0,0);return}
   if(action==='start'&&(!state||state.step===8)){
    state=create(Date.now(),Math.floor(Math.random()*4294967296));
-   pack=generate(state.seed,bankPs);
+   state.bankVersion=2;
+   pack=generate(state.seed,bankHots);
    save();render();window.scrollTo(0,0);return;
   }
   if(!state||state.step>=8)return;

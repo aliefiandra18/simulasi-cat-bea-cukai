@@ -1,9 +1,9 @@
 'use strict';
 const topics = [
-  ['Ketelitian dan konsentrasi','Cocokkan data segel, cari nomor ganda, dan periksa rekap.'],
-  ['Penalaran angka','Hitung rasio, laju kerja, selisih, dan pola deret.'],
-  ['Verbal, logika, dan instruksi','Uji makna kata, kesimpulan, dan urutan tindakan.'],
-  ['Pola visual dan ruang','Lengkapi matriks, baca denah, dan bayangkan rotasi.'],
+  ['Ketelitian dan konsentrasi','Periksa dua syarat sekaligus dan temukan selisih kode atau waktu.'],
+  ['Penalaran angka','Pecahkan kasus rasio, perubahan bertahap, dan laju kerja gabungan.'],
+  ['Verbal, logika, dan instruksi','Uji kekuatan argumen dan tentukan susunan yang memenuhi semua batasan.'],
+  ['Figural dan spasial','200 soal bergambar. Uji matriks, lipatan kertas, rotasi, dan jaring-jaring kubus.'],
   ['Kepribadian dan kebiasaan kerja','Refleksikan cara kerja, komunikasi, dan respons saat tertekan.']
 ];
 function shuffle(items) {
@@ -22,7 +22,7 @@ const studyMode=part==='semua'?-2:/^[0-4]$/.test(part)?Number(part):null;
 const choosing=study&&studyMode===null;
 const studyKey=m=>'ruangCAT.psikotes.belajar.'+m;
 const studyHome='<a class="psBack" href="psikotes.html?mode=belajar">Pilih bagian</a>';
-const fullKey=study?'ruangCAT.psikotes.belajar.lengkap':'ruangCAT.psikotes.lengkap.v2';
+const fullKey=study?'ruangCAT.psikotes.belajar.hots.lengkap':'ruangCAT.psikotes.hots.lengkap';
 const presets=[
   {name:'Cepat',full:25,part:10,seconds:24},
   {name:'Sedang',full:50,part:20,seconds:36},
@@ -34,15 +34,15 @@ function formatFor(mode,level=1){
   return {...preset,count,minutes:count*preset.seconds/60};
 }
 const sectionSizeFor=full=>full?10:20;
-const shortKey=study?'ruangCAT.psikotes.belajar.bagian20':'ruangCAT.psikotes.waktu.bagian20';
+const shortKey=study?'ruangCAT.psikotes.belajar.hots.bagian20':'ruangCAT.psikotes.waktu.hots.bagian20';
 function loadDecks(full){
-  const empty=()=>bankPs.map(()=>({deck:[],cursor:0}));
+  const empty=()=>bankHots.map(()=>({deck:[],cursor:0}));
   try{
     const data=JSON.parse(localStorage.getItem(full?fullKey:shortKey));
-    if(!Array.isArray(data)||data.length!==bankPs.length)return empty();
+    if(!Array.isArray(data)||data.length!==bankHots.length)return empty();
     const valid=data.every((r,t)=>{
       // Bank lama mempunyai 100 soal pertama yang sama di setiap bagian.
-      const size=r?.deck?.length===100?100:bankPs[t].length;
+      const size=r?.deck?.length===100?100:bankHots[t].length;
       return r && Array.isArray(r.deck) && (r.deck.length===size||!r.deck.length) &&
         new Set(r.deck).size===r.deck.length && r.deck.every(i=>Number.isInteger(i)&&i>=0&&i<size) &&
         Number.isInteger(r.cursor)&&r.cursor>=0&&r.cursor<=r.deck.length&&r.cursor%(study?sectionSizeFor(full):sectionSizeFor(full)/2)===0 &&
@@ -88,7 +88,7 @@ function newDeck(pool,size,avoid){
 }
 // Pertahankan urutan, opsi, dan jawaban lima soal lama pada sesi aktif.
 function expandStudy(){
-  const pool=bankPs[studyMode],size=sectionSizeFor(false);
+  const pool=bankHots[studyMode],size=sectionSizeFor(false);
   const rotation=loadDecks(false);
   const prefix=session.items.map(q=>pool.findIndex(p=>p.prompt===q.prompt));
   if(prefix.includes(-1))return;
@@ -108,7 +108,7 @@ function makeItem(q){
   return {...q,options,key:options.indexOf(q.options[q.key])};
 }
 function draw(topic,size,state,blockSize=size){
-  const pool=bankPs[topic];
+  const pool=bankHots[topic];
   if(state.deck.length===100&&pool.length===200){
     // Pertahankan seluruh awalan yang telah dibagikan di browser ini.
     const prefix=state.deck.slice(0,state.cursor);
@@ -171,9 +171,9 @@ function studyMenu(){
     <p class="muted">Progres disimpan di browser ini. Hasil belajar terpisah dari riwayat simulasi.</p></section>`;
 }
 function menu(){
-  const sectionSize=bankPs[0].length;
+  const sectionSize=bankHots[0].length;
   const remaining=sectionSize-loadDecks(true)[0].cursor%sectionSize;
-  const bankSize=bankPs.reduce((sum,part)=>sum+part.length,0);
+  const bankSize=bankHots.reduce((sum,part)=>sum+part.length,0);
   tools.innerHTML=session?.done?'<button data-action="review">Hasil terakhir</button>':'';
   view.innerHTML=`<section class="hero"><img src="pelabuhan.svg" alt=""><div class="heroText">
     <div class="kicker">BEA CUKAI · SMA / SEDERAJAT</div>
@@ -184,7 +184,7 @@ function menu(){
     <span>25–100 soal · 10–75 menit</span><span>Tanpa timer</span></div></div></section>
     <a class="intensiveEntry" href="intensif.html"><span><strong>Simulasi Intensif</strong><small>8 subtes · 135 menit · 295 soal + Tes Koran</small></span><b>Buka →</b></a>
     <section class="psSections"><div class="row" style="flex-wrap:wrap"><h2>Latihan per bagian</h2><a href="#psProgress">Grafik dan riwayat</a></div>
-    <p class="muted">Pilih bagian, lalu pilih durasi · 10–40 soal dalam 4–30 menit</p>
+    <p class="muted">Latihan HOTS · Pilih bagian, lalu pilih durasi · 10–40 soal dalam 4–30 menit</p>
     <div class="psRotation"><strong>${bankSize.toLocaleString('id-ID')} soal</strong><span>Simulasi lengkap masih memiliki ${remaining*topics.length} soal di putaran ini. Ganti durasi kapan saja sebelum mulai. Latihan per bagian memakai urutan terpisah, masing-masing ${sectionSize} soal per putaran.</span></div>
     <div class="practiceList">${topics.map(([name,hint],i)=>`<button data-action="choose" data-index="${i}">${name}<span class="muted">${hint}</span></button>`).join('')}
       <a class="koranLink" href="tes-koran.html">Tes Koran<span class="muted">Latihan terpisah · Pilih 1–15 menit dan pantau konsistensi tiap interval.</span></a>
@@ -271,7 +271,7 @@ function panel(){
     ${reflection&&!reveal?'<p class="psNote">Pilih sesuai kebiasaanmu sehari-hari. Bagian ini tidak memiliki jawaban benar atau salah.</p>':''}
     <div class="prompt">${q.prompt}</div>
     ${reveal?`<h3 id="psFeedback" tabindex="-1" role="status">${reflection?'Pilihanmu · '+(q.options[answer]??'Kosong'):status(index)+' · Kunci '+ 'ABCD'[q.key]}</h3>`:study?'<p class="muted psHint">Pilihan pertama langsung dikunci.</p>':''}
-    ${choices}
+    ${q.topic===3&&q.prompt.includes('class="hFig"')?'<div class="hChoices">'+choices+'</div>':choices}
     ${reveal?`<div class="psNote"><b>${reflection?'Bahan refleksi':'Cara menjawab'}</b><p>${q.reason}</p></div>`:''}
     <div class="navbox"><button data-action="jump" data-index="${index-1}" ${index===0?'disabled':''}>Sebelumnya</button>
     ${index<items.length-1?`<button class="primary" data-action="jump" data-index="${index+1}">Selanjutnya</button>`:done?study?studyHome:'<button class="primary" data-action="menu">Pilih latihan</button>':'<button class="primary" data-action="ask">Selesai</button>'}</div>`;
@@ -289,7 +289,7 @@ function navigation(){
     if(first<0)return '';
     const section=items.filter(q=>q.topic===t);
     const answered=items.filter((q,i)=>q.topic===t&&answers[i]!==null).length;
-    return `<button data-action="jump" data-index="${first}" aria-pressed="${currentTopic===t}">${['Ketelitian','Angka','Verbal dan logika','Visual dan ruang','Kepribadian'][t]} <span>${answered}/${section.length}</span></button>`;
+    return `<button data-action="jump" data-index="${first}" aria-pressed="${currentTopic===t}">${['Ketelitian','Angka','Verbal dan logika','Figural dan spasial','Kepribadian'][t]} <span>${answered}/${section.length}</span></button>`;
   }).join('')}</div>`:'';
   return `<h3>${done?'Pilih pembahasan':'Navigasi soal'}</h3><p class="muted">${answers.filter(a=>a!==null).length} dari ${items.length} terjawab</p>
     ${topicNav}<div class="psGrid ${items.length>25?'psLarge':''}">${buttons}</div>${done&&session.mode===-1?'<button data-action="menu">Pilih latihan</button>':done?'<button data-action="repeat">Ulangi latihan</button>':'<button data-action="ask">Selesaikan latihan</button>'}`;

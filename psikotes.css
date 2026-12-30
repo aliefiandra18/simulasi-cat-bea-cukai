@@ -107,3 +107,25 @@ footer{margin-top:20px}
 .intensiveEntry strong{display:block;font-size:1.14rem}
 .intensiveEntry small{font-size:.9rem;font-weight:450}
 .intensiveEntry b{white-space:nowrap}
+
+/* Gambar dalam latihan, simulasi intensif, dan pembahasan. */
+.hFig{display:block;max-width:100%;height:auto;margin:0 auto}
+.prompt .hFig{width:clamp(145px,46%,220px);margin:16px auto 0}
+.prompt .hFig[viewBox="0 0 256 256"]{width:min(100%,306px)}
+.prompt .hFig[viewBox="0 0 432 80"]{width:min(100%,540px)}
+.prompt .hFig[viewBox="0 0 162 122"]{width:min(100%,265px)}
+.hChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.hChoices .answer{margin:0;gap:8px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
+.hChoices .psVisual,.figAnswers .answer>span:last-child{min-width:0}
+.hChoices .hFig,.figAnswers .hFig,#review .feedback .hFig{width:clamp(96px,11vw,130px)}
+.hChoices .feedback small{grid-column:1/-1;margin:0;text-align:center;font-size:.86rem}
+.hChoices .feedback small:empty{display:none}
+#review .answer:has(.hFig){align-items:center}
+#review .answer:has(.hFig)>div{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+@media(max-width:520px){
+ .hChoices{gap:8px}
+ .hChoices .answer,.figAnswers .answer:has(.hFig){display:flex;flex-direction:column;align-items:center;padding:7px;gap:5px}
+ .hChoices .letter,.figAnswers .answer:has(.hFig) .letter{align-self:start;min-width:25px;height:25px}
+ .hChoices .psVisual,.figAnswers .answer:has(.hFig)>span:last-child{width:100%}
+ .prompt:has(.hFig){font-size:1.02rem;margin:12px 0}
+}

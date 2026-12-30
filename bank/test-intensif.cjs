@@ -1,8 +1,8 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=file=>fs.readFileSync(file,'utf8');
-const bank=source('latihan-psikotes.js')+'\n'+source('bank/intensif.js');
-const [engine,questions]=vm.runInNewContext(bank+';[intensive,bankPs]');
+const bank=['latihan-psikotes.js','bank/figural.js','bank/hots.js','bank/intensif.js'].map(source).join('\n');
+const [engine,questions]=vm.runInNewContext(bank+';[intensive,bankHots]');
 const {specs,generate,create,catchUp,lock,answer,deadline,summarize}=engine;
 assert.equal(specs.reduce((sum,s)=>sum+s.minutes,0),135);
 const sizes=[60,30,30,25,30,20,100,0];

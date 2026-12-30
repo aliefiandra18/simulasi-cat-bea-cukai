@@ -1,9 +1,11 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-const src=['latihan-psikotes','riwayat-psikotes','psikotes'].map(x=>fs.readFileSync('./'+x+'.js','utf8')).join('\n');
+const load=files=>files.map(x=>fs.readFileSync('./'+x+'.js','utf8')).join('\n');
+const bankHots=vm.runInNewContext(load(['latihan-psikotes','bank/figural','bank/hots'])+';bankHots');
+const src=load(['riwayat-psikotes','psikotes']);
 const base=src.slice(0,src.indexOf('try{session=JSON.parse'));
 const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),key:i=>[...store.keys()][i],get length(){return store.size}};
-const ctx=()=>{let box={localStorage:storage,window:{addEventListener(){}},document:{querySelector(){return {}},addEventListener(){}}};
-vm.runInNewContext(base+';this.bank=bankPs;this.next=(m,s,level)=>{session=s;return build(m,level)}',box);return box};
+const ctx=()=>{let box={bankHots,localStorage:storage,window:{addEventListener(){}},document:{querySelector(){return {}},addEventListener(){}}};
+vm.runInNewContext(base+';this.bank=bankHots;this.next=(m,s,level)=>{session=s;return build(m,level)}',box);return box};
 let context=ctx();
 const bank=context.bank.flat();assert.equal(new Set(bank.map(q=>q.prompt)).size,1000);
 assert.deepEqual(Array.from(context.bank,g=>g.length),[200,200,200,200,200]);
@@ -47,7 +49,7 @@ assert.equal(patternDupes,0);console.log({sessions,cycles,patternDupes});
 const step=10;
  for(let cursor=0;cursor<=100;cursor+=step){
   store.clear();
-  const key='ruangCAT.psikotes.lengkap.v2';
+  const key='ruangCAT.psikotes.hots.lengkap';
   const decks=Array.from({length:5},(_,t)=>({
     deck:Array.from({length:100},(_,j)=>(j*37+13*t)%100),cursor
   }));
