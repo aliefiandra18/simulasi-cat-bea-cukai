@@ -39,7 +39,9 @@ Buka [Simulasi Intensif](https://aliefiandra18.github.io/simulasi-cat-bea-cukai/
 - Tabel memori tampil maksimal dua menit dari total sepuluh menit. Jika kamu menutup tabel lebih awal, sisa waktu tersedia untuk menjawab. Pada Tes Koran, tekan 1 jika jumlah dua digit ganjil dan 0 jika genap.
 - Grafik enam bagian objektif memakai jumlah benar dibagi seluruh soal bagian tersebut. Total maksimal 195 jawaban benar. Kepribadian hanya menunjukkan keterisian. Tes Koran menampilkan ketelitian dan jumlah jawaban per menit.
 - Tempo dihitung dari jumlah soal dijawab per menit. Ketelitian dihitung dari proporsi jawaban benar di antara yang dijawab. Konsistensi membandingkan tempo antarinterval dengan koefisien variasi. Ini indikator latihan, bukan penilaian psikologis resmi.
-- Progres dan laporan intensif terakhir disimpan di browser secara terpisah dari latihan harian. Memulai paket baru menggantikan laporan intensif terakhir. Materi dapat berulang antarpercobaan.
+- **Grafik dan riwayat** tersedia di halaman awal dan hasil intensif. Pilih total objektif atau salah satu dari delapan subtes. Pilih titik untuk membuka rincian sesi. Garis terputus jika Tes Koran tidak dijawab.
+- Setiap sesi selesai menyimpan ringkasan di browser yang sama, terpisah dari latihan harian. Laporan terakhir dari versi lama otomatis masuk ke riwayat jika masih ada. Sesi yang sudah tertimpa tidak bisa dipulihkan. Pembahasan lengkap diganti saat paket baru dimulai. Materi dapat berulang antarpercobaan.
+- `riwayat-intensif.js` menyimpan ringkasan tanpa salinan soal atau pilihan jawaban. Hapus data situs hanya jika siap kehilangan riwayat.
 - Kode halaman berada di `intensif.html`, `intensif.css`, dan `intensif.js`. Generator, timer, dan penilaian ada di `bank/intensif.js`. Jalankan `node bank/test-intensif.cjs` dari direktori utama untuk menguji paket dan perpindahan subtes.
 
 ## Menjalankan di Windows

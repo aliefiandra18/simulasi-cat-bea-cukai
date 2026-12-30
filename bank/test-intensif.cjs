@@ -63,17 +63,22 @@ assert.equal(deadline(early),start+1000+1200000);
 // Jalankan alur tombol aplikasi dengan jam dan penyimpanan yang dikendalikan.
 const data=new Map();
 let now=start;
-function boot(){
+function boot(blockHistory=false){
  const nodes={},events={};
  const stub=()=>({classList:{toggle(){},add(){}},style:{},close(){this.open=false},showModal(){this.open=true},scrollIntoView(){},remove(){}});
  const $=sel=>nodes[sel]??=stub();
  const env={window:{addEventListener(){},scrollTo(){}},document:{querySelector:$,querySelectorAll:()=>[],addEventListener:(k,f)=>events[k]=f},
-  localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)},Date:{now:()=>now},setInterval(f){events.tick=f}};
- vm.runInNewContext(bank+'\n'+source('intensif.js'),env);
- return {tick:events.tick,view:()=>$('#view').innerHTML,click:(act,n=0)=>events.click({target:{closest:()=>({dataset:{act,n}})}}),dialog:$('#dialog')};
+  localStorage:{get length(){return data.size},key:i=>[...data.keys()][i],getItem:k=>data.get(k)??null,
+   setItem:(k,v)=>{if(blockHistory&&k.includes('.hasil.'))throw Error('Kuota');data.set(k,v)}},Date:{now:()=>now},setInterval(f){events.tick=f}};
+ vm.runInNewContext(bank+'\n'+source('riwayat-intensif.js')+'\n'+source('intensif.js'),env);
+ return {$,tick:events.tick,view:()=>$('#view').innerHTML,click:(act,n=0)=>events.click({target:{closest:()=>({dataset:{act,n}})}}),dialog:$('#dialog')};
 }
-const saved=()=>JSON.parse([...data.values()][0]);
+const saved=()=>JSON.parse(data.get('ruangCAT.intensif.v1'));
+const historyKeys=()=>[...data.keys()].filter(k=>k.startsWith('ruangCAT.intensif.hasil.v1.'));
+const graph=()=>app.$('#trendBody').innerHTML;
+function select(i){const el=app.$('#trendPart');el.value=String(i);el.onchange()}
 let app=boot();
+assert.match(app.$('#intHistory').innerHTML,/Selesaikan satu simulasi/);
 app.click('start');
 app.click('pick',2);
 app.click('jump',9);
@@ -96,11 +101,67 @@ now=start+120*60000;
 app.tick();
 app.click('sum',0);
 assert.equal(saved().bins[0][0],1);
+assert.equal(historyKeys().length,0);
 now=start+135*60000;
 app.tick();
 assert.equal((app.view().match(/class="metric"/g)||[]).length,8);
 assert.match(app.view(),/Prioritas latihan/);
+assert.equal(historyKeys().length,1);
+assert.match(graph(),/Selesaikan satu sesi lagi/);
+const first=JSON.parse(data.get(historyKeys()[0]));
+assert.equal(first.parts.length,8);
+assert.equal(first.parts[7].done,1);
+assert(!JSON.stringify(first).includes('answers'));
+// Impor laporan lama sekali saja meski halaman dimuat ulang.
+data.delete(historyKeys()[0]);
+app=boot();
+assert.deepEqual(JSON.parse(data.get(historyKeys()[0])),first);
 app=boot();assert.match(app.view(),/HASIL SIMULASI/);
+assert.equal(historyKeys().length,1);
 app.click('again');app.click('reset');app.click('start');
 assert.equal(saved().step,0);
-console.log('OK: 100 paket, 295 soal, gambar, 8 timer, batas waktu, pemulihan, penguncian, memori, Tes Koran, penilaian dan laporan.');
+assert.equal(historyKeys().length,1);
+const second=generate(saved().seed,questions);
+for(let i=0;i<8;i++){
+ now+=3000;
+ if(i===5){app.click('hide');app.click('recall');now+=1000}
+ if(i!==7)app.click('pick',second.sets[i][0].key??0);
+ app.click('ask');app.click('lock');
+}
+assert.equal(historyKeys().length,2);
+app=boot();
+assert.equal(historyKeys().length,2);
+assert.match(graph(),/Rincian 2 sesi/);
+assert(graph().indexOf('id="intSession1"')<graph().indexOf('id="intSession0"'));
+for(let i=0;i<8;i++){
+ select(i);
+ assert.equal((graph().match(/data-session=/g)||[]).length,2);
+ assert(!/NaN|undefined|Infinity/.test(graph()));
+ assert.match(graph(),/class="highlight"/);
+ if(i===5)assert.match(graph(),/Nilai terakhir <b>5%/);
+ if(i===6)assert.match(graph(),/Keterisian terakhir <b>1%/);
+ if(i===7){
+  assert.match(graph(),/Ketelitian terakhir <b>—/);
+  assert.match(graph(),/trendPoint missing/);
+  assert(!graph().includes(' L'));
+ }
+}
+const row=app.$('#intSession0');
+row.querySelector=()=>({focus(){}});
+app.$('#intHistory').onclick({target:{closest:()=>({dataset:{session:'0'}})}});
+assert.equal(row.open,true);
+app.click('again');app.click('reset');
+assert.match(graph(),/Rincian 2 sesi/);
+app.click('start');now+=135*60000;
+app=boot(true);
+assert.match(app.$('#warning').textContent,/riwayat/);
+assert.match(graph(),/Rincian 3 sesi/);
+assert.equal(historyKeys().length,2);
+app=boot();
+assert.equal(historyKeys().length,3);
+data.set('ruangCAT.intensif.hasil.v1.bad','{');
+data.set('ruangCAT.psikotes.hasil.v1.1','{}');
+app=boot();
+assert.match(graph(),/Rincian 3 sesi/);
+assert.match(app.view(),/Prioritas latihan/);
+console.log('OK: 100 paket, 8 timer, pemulihan sesi, penilaian, riwayat, migrasi, grafik 8 subtes, rincian, data rusak dan kuota.');

@@ -8,6 +8,8 @@
  const pct=n=>n===null?'—':fmt(n)+'%';
  const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
  const link='<a href="psikotes.html">Menu Psikotes</a>';
+ const historyPanel='<section class="panel" id="intHistory"></section>';
+ const historyLink='<a class="intHistoryLink" href="#intHistory">Grafik dan riwayat</a>';
  const btn=(act,label,cls='',n='')=>`<button type="button" class="${cls}" data-act="${act}" data-n="${n}">${label}</button>`;
  let state,pack,memoryScreen=false,localOnly=false;
  function warn(){
@@ -41,7 +43,7 @@
   view.innerHTML=`<section class="hero"><img src="pelabuhan.svg" alt=""><div class="heroText">
    <div class="kicker">PSIKOTES · LATIHAN MANDIRI</div><h1>Simulasi<br>Intensif</h1>
    <p>8 subtes · 135 menit<br>295 soal dan Tes Koran</p>
-   ${btn('start','Mulai simulasi','gold')}</div></section>
+   <div class="intActions">${btn('start','Mulai simulasi','gold')}${historyLink}</div></div></section>
    <section class="brief"><div class="panel"><h2>Urutan subtes</h2>
    ${specs.map((s,i)=>`<div class="schedule"><b>${i+1}</b><span>${s.name}<small>${s.count?s.count+' soal':'Angka acak'}</small></span><strong>${s.minutes} menit</strong></div>`).join('')}</div>
    <div class="panel"><h2>Sebelum mulai</h2><ul>
@@ -49,8 +51,9 @@
    <li>Kamu boleh berpindah soal di subtes aktif. Setelah dikunci, jawaban tidak bisa diubah dan sisa waktu tidak dibawa ke subtes berikutnya.</li>
    <li>Memori dimulai dengan 2 menit menghafal tabel dan dilanjutkan 8 menit menjawab tanpa melihat tabel.</li>
    <li>Untuk Tes Koran, tekan <b>1</b> jika jumlah kedua angka ganjil dan <b>0</b> jika genap.</li>
-   <li>Gunakan satu tab. Sesi terakhir tersimpan di browser ini. Hasil terpisah dari grafik latihan harian.</li></ul>
-   <p class="muted">Paket latihan mandiri. Susunan, durasi, dan skor bukan ketentuan resmi seleksi CPNS.</p></div></section>`;
+   <li>Gunakan satu tab. Riwayat intensif tersimpan di browser ini, terpisah dari latihan harian.</li></ul>
+   <p class="muted">Paket latihan mandiri. Susunan, durasi, dan skor bukan ketentuan resmi seleksi CPNS.</p></div></section>${historyPanel}`;
+  intensiveHistory.mount();
  }
  function confirm(title,text,action,label){
   dialog.innerHTML=`<h2 id="dialogTitle">${title}</h2><p>${text}</p><div class="flex">${btn('cancel','Kembali')}${btn(action,label,'primary')}</div>`;
@@ -130,6 +133,7 @@
  function report(){
   tools.innerHTML=link;
   const stats=summarize(state,pack.sets);
+  intensiveHistory.record(state,stats);
   const total=stats.slice(0,6).reduce((sum,r)=>sum+r.right,0);
   const focus=stats.map((r,i)=>({i,...r})).filter(r=>r.i!==6&&r.done>0)
    .sort((a,b)=>a.score-b.score).slice(0,3);
@@ -145,7 +149,7 @@
   const bars=state.bins.slice(0,minutes).map(([all,yes],i)=>`<div class="column" title="Menit ${i+1} · ${yes} benar dari ${all}"><b>${all}</b><div style="height:${all*110/max}px"><div style="height:${yes*110/max}px"></div></div><small>${i+1}</small></div>`).join('');
   view.innerHTML=`<section class="summary"><div><div class="kicker">HASIL SIMULASI INTENSIF</div>
    <div class="score">${total} <small>/ 195 benar</small></div><p>Enam subtes objektif · ${clock(state.parts[7].end-state.start)}</p></div>
-   ${btn('again','Paket baru','gold')}</section>
+   <div class="intActions">${historyLink}${btn('again','Paket baru','gold')}</div></section>
    <section class="panel focus"><h2>Prioritas latihan</h2>
     <p class="muted">Tiga persentase terendah dari bagian yang kamu coba, di luar kepribadian. Ini saran latihan, bukan batas kelulusan.</p>
     <div class="ideas">${focus.map(r=>{
@@ -155,6 +159,7 @@
     }).join('')||'<p>Belum cukup data untuk menentukan prioritas. Coba latihan per bagian terlebih dahulu.</p>'}</div>
     ${stats.some(r=>!r.done)?'<p>Belum dijawab · '+specs.filter((_,i)=>!stats[i].done).map(s=>s.name).join(', ')+'</p>':''}
    </section>
+   ${historyPanel}
    <section class="panel performance"><h2>Grafik tiap subtes</h2>
    <p class="muted">Batang menunjukkan jawaban benar dari semua soal. Untuk kepribadian, batang hanya menunjukkan keterisian. Tes Koran memakai ketelitian dari pasangan yang dijawab.</p>
    ${graph}
@@ -167,6 +172,7 @@
    <section class="panel" id="review"><h2>Pembahasan</h2>
     <select id="reviewPart" aria-label="Pilih subtes untuk ditinjau">${specs.slice(0,7).map((s,i)=>`<option value="${i}" ${i===5?'selected':''}>${s.name}</option>`).join('')}</select><div id="reviewBody"></div>
    </section>`;
+  intensiveHistory.mount();
   const select=$('#reviewPart');
   select.onchange=()=>review(Number(select.value));
   review(5);
@@ -183,8 +189,8 @@
  function act(action,n){
   if(sync()||tick())return;
   if(action==='cancel'){dialog.close();return}
-  if(action==='again'&&state?.step===8){confirm('Mulai paket baru?','Laporan intensif terakhir akan diganti. Latihan harian tidak terpengaruh.','reset','Paket baru');return}
-  if(action==='reset'&&state?.step===8){dialog.close();landing();return}
+  if(action==='again'&&state?.step===8){confirm('Mulai paket baru?','Saat simulasi baru dimulai, pembahasan paket sebelumnya akan diganti. Riwayat nilai dan grafik tetap tersimpan di browser ini.','reset','Paket baru');return}
+  if(action==='reset'&&state?.step===8){dialog.close();landing();window.scrollTo(0,0);return}
   if(action==='start'&&(!state||state.step===8)){
    state=create(Date.now(),Math.floor(Math.random()*4294967296));
    pack=generate(state.seed,bankPs);
