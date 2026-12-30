@@ -13,10 +13,12 @@ const progressPs = (() => {
     document.querySelector('#warning').textContent='Browser tidak dapat menyimpan atau membaca seluruh riwayat. Hasil sesi ini tetap tersedia selama halaman terbuka.';
   }
   function valid(r){
-    return r && modes.has(r.mode) && [r.start,r.end,r.total,r.right,r.wrong,r.filled,r.reflections].every(n=>Number.isSafeInteger(n)&&n>=0)
+    // Nilai lama tetap menggunakan penyebut lima soal.
+    const n=r?.total+r?.reflections;
+    return r && modes.has(r.mode) && (r.mode<0||n===5||n===20) && [r.start,r.end,r.total,r.right,r.wrong,r.filled,r.reflections].every(n=>Number.isSafeInteger(n)&&n>=0)
       && r.end>=r.start && r.end<8640000000000000 && r.right+r.wrong<=r.total && r.filled<=r.reflections
-      && r.total===(r.mode===-2?40:r.mode===-1?20:r.mode===4?0:5)
-      && r.reflections===(r.mode===-2?10:r.mode===-1||r.mode===4?5:0);
+      && r.total===(r.mode===-2?40:r.mode===-1?20:r.mode===4?0:n)
+      && r.reflections===(r.mode===-2?10:r.mode===-1?5:r.mode===4?n:0);
   }
   function load(){
     try{

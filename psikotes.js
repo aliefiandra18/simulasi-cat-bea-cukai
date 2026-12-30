@@ -23,8 +23,8 @@ const choosing=study&&studyMode===null;
 const studyKey=m=>'ruangCAT.psikotes.belajar.'+m;
 const studyHome='<a class="psBack" href="psikotes.html?mode=belajar">Pilih bagian</a>';
 const fullKey=study?'ruangCAT.psikotes.belajar.lengkap':'ruangCAT.psikotes.lengkap.v2';
-const sectionSizeFor=full=>full?10:study?20:5;
-const shortKey=study?'ruangCAT.psikotes.belajar.bagian20':'ruangCAT.psikotes.singkat.v2';
+const sectionSizeFor=full=>full?10:20;
+const shortKey=study?'ruangCAT.psikotes.belajar.bagian20':'ruangCAT.psikotes.waktu.bagian20';
 function loadDecks(full){
   const empty=()=>bankPs.map(()=>({deck:[],cursor:0}));
   try{
@@ -160,8 +160,8 @@ function menu(){
     <a class="psLearn" href="psikotes.html?mode=belajar">Mode belajar</a>
     <span>50 soal · 30 menit</span><span>Tanpa timer</span></div></div></section>
     <section class="psSections"><div class="row" style="flex-wrap:wrap"><h2>Latihan per bagian</h2><a href="#psProgress">Grafik dan riwayat</a></div>
-    <p class="muted">5 soal · 3 menit per bagian</p>
-    <div class="psRotation"><strong>${bankSize.toLocaleString('id-ID')} soal</strong><span>Latihan lengkap berikutnya · sesi ${next} dari ${sectionSize/10}. Setiap sesi berisi 10 dari ${sectionSize} soal per bagian tanpa pengulangan dalam satu putaran di browser ini. Latihan per bagian punya rotasi terpisah dari latihan lengkap.</span></div>
+    <p class="muted">20 soal · 12 menit per bagian</p>
+    <div class="psRotation"><strong>${bankSize.toLocaleString('id-ID')} soal</strong><span>Latihan lengkap berikutnya · sesi ${next} dari ${sectionSize/10}. Setiap sesi berisi 10 dari ${sectionSize} soal per bagian tanpa pengulangan dalam satu putaran di browser ini. Latihan per bagian memiliki putaran terpisah berisi 10 sesi untuk setiap bagian.</span></div>
     <div class="practiceList">${topics.map(([name,hint],i)=>`<button data-action="start" data-index="${i}">${name}<span class="muted">${hint}</span></button>`).join('')}
       <a class="koranLink" href="tes-koran.html">Tes Koran<span class="muted">Latihan terpisah · Pilih 1–15 menit dan pantau konsistensi tiap interval.</span></a>
     </div></section>

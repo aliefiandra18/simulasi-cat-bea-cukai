@@ -15,16 +15,16 @@ for(const q of bank){
  assert(q.topic===4?q.key===null:q.key>=0&&q.key<4);
 }
 let last, cycles=0,patternDupes=0,sessions=0;
-for (let mode of [-2,-1,0,1,2,3,4,99]){
+for (let mode of [-2,0,1,2,3,4,98,99]){
  store.clear();last=null;context=ctx();
  const recent=Array.from({length:10},()=>[]),seen=Array.from({length:10},()=>new Set());
  for(let j=0;j<500;j++){
   if(j%7===0)context=ctx();
-  let m=mode===99?Math.floor(Math.random()*7)-2:mode;
+  let m=mode===99?[-2,0,1,2,3,4][Math.floor(Math.random()*6)]:mode===98?j%5:mode;
   const items=context.next(m,last);
   sessions++;
-  assert.equal(items.length,m===-2?50:m===-1?25:5);
-  for(let t=0;t<5;t++)assert.equal(items.filter(q=>q.topic===t).length,m===-2?10:m===-1||t===m?5:0);
+  assert.equal(items.length,m===-2?50:20);
+  for(let t=0;t<5;t++)assert.equal(items.filter(q=>q.topic===t).length,m===-2?10:t===m?20:0);
   assert.equal(new Set(items.map(q=>q.prompt)).size,items.length);
   if(new Set(items.map(q=>q.group)).size!==items.length)patternDupes++;
   for(const q of items){
@@ -44,11 +44,10 @@ for (let mode of [-2,-1,0,1,2,3,4,99]){
 assert.equal(patternDupes,0);console.log({sessions,cycles,patternDupes});
 
 // Pemakai bank 500 soal dapat berada di awal, tengah, atau akhir putaran lama.
-for(const full of [true,false]){
- const step=full?10:5;
+const step=10;
  for(let cursor=0;cursor<=100;cursor+=step){
   store.clear();
-  const key=full?'ruangCAT.psikotes.lengkap.v2':'ruangCAT.psikotes.singkat.v2';
+  const key='ruangCAT.psikotes.lengkap.v2';
   const decks=Array.from({length:5},(_,t)=>({
     deck:Array.from({length:100},(_,j)=>(j*37+13*t)%100),cursor
   }));
@@ -56,7 +55,7 @@ for(const full of [true,false]){
   const screen=ctx();
   const past=decks.map(r=>new Set(r.deck.slice(0,r.cursor)));
   for(let i=cursor;i<200;i+=step){
-   const batch=screen.next(full?-2:-1,null);
+   const batch=screen.next(-2,null);
    assert.equal(batch.length,5*step);
    assert.equal(new Set(batch.map(q=>q.group)).size,batch.length);
    for(const q of batch){
@@ -67,5 +66,4 @@ for(const full of [true,false]){
   }
   assert.ok(past.every(s=>s.size===200));
  }
-}
-console.log('OK: migrasi putaran lama pada 11 posisi paket lengkap dan 21 posisi paket singkat.');
+console.log('OK: migrasi putaran lama pada 11 posisi paket lengkap.');

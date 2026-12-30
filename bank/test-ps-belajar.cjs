@@ -70,3 +70,23 @@ for(let t=0;t<5;t++){
  assert.equal(seen.size,200);
 }
 console.log('OK: migrasi 5 ke 20 soal dan 10 sesi unik per bagian.');
+
+// Latihan bertimer memiliki rotasi terpisah dan tetap menyimpan nilai lama.
+for(let t=0;t<5;t++){
+ const timedApp=boot('');
+ timedApp.click('start',t);
+ const {run}=timedApp;
+ assert.equal(run('session.deadline-session.startTime'),720000);
+ assert.equal(run('session.items.length'),20);
+ assert.equal(run('clock(session.deadline-session.startTime)'),'12:00');
+ timedApp.click('pick',0);
+ assert(!run('panel().includes(session.items[0].reason)'));
+ const resumed=boot('');
+ assert.equal(resumed.run('session.deadline'),run('session.deadline'));
+ resumed.run('session.answers=session.items.map(q=>q.key??2);Date.now=()=>session.deadline;tick()');
+ assert(resumed.run('session.timeout&&session.done'));
+ const row=JSON.parse(data.get('ruangCAT.psikotes.hasil.v1.'+run('session.startTime')));
+ assert.equal(row.right,t===4?0:20);
+ assert.equal(row.filled,t===4?20:0);
+}
+console.log('OK: 5 bagian bertimer, 20 soal, 12 menit, muat ulang, waktu habis dan penyimpanan nilai.');

@@ -10,7 +10,7 @@ Aplikasi web untuk berlatih SKB CAT, psikotes, dan Tes Koran secara mandiri. Mat
 | --- | --- | --- |
 | SKB CAT · Mode belajar | 20 soal per topik atau 100 soal campuran, pembahasan langsung A–D | Tanpa timer |
 | SKB CAT · Simulasi | 100 soal dari bank 1.200 soal, mencakup 10 topik | 90 menit |
-| Psikotes | 50 soal lengkap atau 5 soal per bagian | 30 atau 3 menit |
+| Psikotes | 50 soal lengkap atau 20 soal per bagian | 30 atau 12 menit |
 | Tes Koran | Penjumlahan dua angka acak dengan jawaban 0 untuk genap dan 1 untuk ganjil | 1, 3, 5, 10, atau 15 menit |
 
 - **SKB CAT** mengacak soal dan pilihan, menyediakan penanda ragu-ragu, serta menampilkan pembahasan setiap opsi. Jawaban benar mendapat 5 poin dengan skor maksimum 500.
@@ -53,6 +53,8 @@ Alamat standar proyek mengikuti pola `https://USERNAME.github.io/simulasi-cat-be
 ## Pengembangan dan pengujian
 
 **Mode belajar Psikotes** tersedia di [menu belajar](https://aliefiandra18.github.io/simulasi-cat-bea-cukai/psikotes.html?mode=belajar). Pilih 50 soal campuran atau 20 soal dari satu bagian. Setiap bagian memiliki 200 soal untuk 10 sesi belajar per putaran. Rotasi per bagian dimulai ulang pada pembaruan ini. Sesi lima soal yang belum selesai mendapat 15 soal tambahan. Tanpa timer, jawaban pertama terkunci dan langsung membuka kunci serta cara menjawab atau bahan refleksi kepribadian. Buka kembali bagian yang sama untuk melanjutkan. Progres dan urutan soal belajar terpisah dari simulasi. Hasil belajar tidak masuk grafik nilai. Jalankan `node bank/test-ps-belajar.cjs` untuk menguji mode ini.
+
+**Latihan bertimer per bagian** berisi 20 soal dalam 12 menit. Putaran baru dimulai untuk setiap bagian dengan 10 sesi tanpa pengulangan. Sesi lama yang sedang berjalan tetap memakai batas waktu semula. Nilai lama tetap dihitung dari lima soal. Pilih latihan baru untuk memakai format 20 soal.
 
 Rotasi psikotes dimulai saat latihan baru dibuat. Muat ulang melanjutkan sesi aktif, termasuk sesi yang dimulai sebelum pembaruan. Setelah 20 sesi lengkap, aplikasi mengacak ulang bank. Penghapusan data browser atau pindah perangkat memulai putaran tersendiri.
 
