@@ -15,10 +15,10 @@ const progressPs = (() => {
   function valid(r){
     // Nilai lama tetap menggunakan penyebut lima soal.
     const n=r?.total+r?.reflections;
-    return r && modes.has(r.mode) && (r.mode<0||n===5||n===20) && [r.start,r.end,r.total,r.right,r.wrong,r.filled,r.reflections].every(n=>Number.isSafeInteger(n)&&n>=0)
+    return r && modes.has(r.mode) && (r.mode===-2?[25,50,100].includes(n):r.mode===-1?n===25:[5,10,20,40].includes(n)) && [r.start,r.end,r.total,r.right,r.wrong,r.filled,r.reflections].every(n=>Number.isSafeInteger(n)&&n>=0)
       && r.end>=r.start && r.end<8640000000000000 && r.right+r.wrong<=r.total && r.filled<=r.reflections
-      && r.total===(r.mode===-2?40:r.mode===-1?20:r.mode===4?0:n)
-      && r.reflections===(r.mode===-2?10:r.mode===-1?5:r.mode===4?n:0);
+      && r.total===(r.mode===-2?n*4/5:r.mode===-1?20:r.mode===4?0:n)
+      && r.reflections===(r.mode===-2?n/5:r.mode===-1?5:r.mode===4?n:0);
   }
   function load(){
     try{
@@ -76,11 +76,18 @@ const progressPs = (() => {
       <div class="ppPlot" aria-hidden="true" style="min-width:${(xy.length-1)*62}px">${grid}<svg width="100%" height="100%">${lines}</svg>${dots}</div></div>
       <p class="muted">Grafik menampilkan ${recent.length} sesi terakhir yang memiliki nilai. Skor dihitung dari jumlah jawaban benar dibagi seluruh soal objektif, termasuk yang kosong.</p>`;
   }
+  function packageLabel(r){
+    const count=r.total+r.reflections;
+    if(r.mode===-1||count===5)return count+' soal';
+    const level=presets.findIndex(p=>(r.mode===-2?p.full:p.part)===count);
+    const {name,minutes}=formatFor(r.mode,level);
+    return name+' · '+count+' soal · '+minutes+' menit';
+  }
   function row(r){
     const mark=scored(r)?'<b>'+fmt(percent(r))+'%</b>':'—';
     const answered=r.right+r.wrong+r.filled;
     const type=r.timeout?'Waktu habis':answered<r.total+r.reflections?'Diakhiri lebih awal':'Selesai';
-    return `<tr><td>${r.no}</td><td>${modes.get(r.mode)}<small>${date.format(r.end)} WIB</small></td><td>${mark}</td>
+    return `<tr><td>${r.no}</td><td>${modes.get(r.mode)}<small>${packageLabel(r)}</small><small>${date.format(r.end)} WIB</small></td><td>${mark}</td>
       <td>${r.total?r.right+' / '+r.total:'—'}</td><td>${r.total?r.wrong:'—'}</td><td>${r.total?r.total-r.right-r.wrong:'—'}</td>
       <td>${r.reflections?r.filled+' / '+r.reflections:'—'}</td><td>${clock(r.end-r.start)}<small>${type}</small></td></tr>`;
   }

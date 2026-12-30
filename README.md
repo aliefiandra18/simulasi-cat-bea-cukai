@@ -10,11 +10,11 @@ Aplikasi web untuk berlatih SKB CAT, psikotes, dan Tes Koran secara mandiri. Mat
 | --- | --- | --- |
 | SKB CAT · Mode belajar | 20 soal per topik atau 100 soal campuran, pembahasan langsung A–D | Tanpa timer |
 | SKB CAT · Simulasi | 100 soal dari bank 1.200 soal, mencakup 10 topik | 90 menit |
-| Psikotes | 50 soal lengkap atau 20 soal per bagian | 30 atau 12 menit |
+| Psikotes | 25–100 soal lengkap atau 10–40 soal per bagian | 10–75 atau 4–30 menit |
 | Tes Koran | Penjumlahan dua angka acak dengan jawaban 0 untuk genap dan 1 untuk ganjil | 1, 3, 5, 10, atau 15 menit |
 
 - **SKB CAT** mengacak soal dan pilihan, menyediakan penanda ragu-ragu, serta menampilkan pembahasan setiap opsi. Jawaban benar mendapat 5 poin dengan skor maksimum 500.
-- **Psikotes** memuat 1.000 soal dalam lima bagian, masing-masing 200 soal. Setiap latihan lengkap mengambil 10 soal per bagian secara acak. Selama satu putaran 20 sesi lengkap, setiap soal muncul satu kali. Latihan per bagian memakai rotasi terpisah dari paket lengkap sehingga soal di kedua jenis rotasi dapat beririsan. Nilai dihitung dari seluruh soal objektif, termasuk yang kosong. Bagian kepribadian hanya untuk refleksi.
+- **Psikotes** memuat 1.000 soal dalam lima bagian, masing-masing 200 soal. Simulasi lengkap mengambil jumlah soal yang sama dari tiap bagian. Dalam satu putaran, setiap soal muncul satu kali. Latihan per bagian memakai rotasi terpisah dari paket lengkap sehingga soal di kedua jenis rotasi dapat beririsan. Nilai dihitung dari seluruh soal objektif, termasuk yang kosong. Bagian kepribadian hanya untuk refleksi.
 - **Tes Koran** menghitung kecepatan dan ketelitian serta menampilkan grafik konsistensi. Untuk sesi 10 dan 15 menit, satu interval berlangsung satu menit.
 
 Ketiga modul menyimpan riwayat di browser. Gunakan alamat situs, perangkat, dan profil browser yang sama untuk melanjutkan latihan. Timer tetap berjalan ketika halaman ditutup.
@@ -54,13 +54,21 @@ Alamat standar proyek mengikuti pola `https://USERNAME.github.io/simulasi-cat-be
 
 **Mode belajar Psikotes** tersedia di [menu belajar](https://aliefiandra18.github.io/simulasi-cat-bea-cukai/psikotes.html?mode=belajar). Pilih 50 soal campuran atau 20 soal dari satu bagian. Setiap bagian memiliki 200 soal untuk 10 sesi belajar per putaran. Rotasi per bagian dimulai ulang pada pembaruan ini. Sesi lima soal yang belum selesai mendapat 15 soal tambahan. Tanpa timer, jawaban pertama terkunci dan langsung membuka kunci serta cara menjawab atau bahan refleksi kepribadian. Buka kembali bagian yang sama untuk melanjutkan. Progres dan urutan soal belajar terpisah dari simulasi. Hasil belajar tidak masuk grafik nilai. Jalankan `node bank/test-ps-belajar.cjs` untuk menguji mode ini.
 
-**Latihan bertimer per bagian** berisi 20 soal dalam 12 menit. Putaran baru dimulai untuk setiap bagian dengan 10 sesi tanpa pengulangan. Sesi lama yang sedang berjalan tetap memakai batas waktu semula. Nilai lama tetap dihitung dari lima soal. Pilih latihan baru untuk memakai format 20 soal.
+**Psikotes bertimer** menyediakan tiga pilihan. Klik **Mulai simulasi** atau nama bagian, pilih durasi, lalu klik **Mulai**. Sedang dipilih secara bawaan. Waktu berlaku untuk seluruh paket.
 
-Rotasi psikotes dimulai saat latihan baru dibuat. Muat ulang melanjutkan sesi aktif, termasuk sesi yang dimulai sebelum pembaruan. Setelah 20 sesi lengkap, aplikasi mengacak ulang bank. Penghapusan data browser atau pindah perangkat memulai putaran tersendiri.
+| Pilihan | Simulasi lengkap | Per bagian | Rata-rata per soal |
+| --- | --- | --- | --- |
+| Cepat | 25 soal · 10 menit | 10 soal · 4 menit | 24 detik |
+| Sedang | 50 soal · 30 menit | 20 soal · 12 menit | 36 detik |
+| Lama | 100 soal · 75 menit | 40 soal · 30 menit | 45 detik |
 
-Saat berpindah dari bank 500 soal ke 1.000 soal, aplikasi mempertahankan soal yang sudah dibagikan dalam putaran aktif. Sisa soal diacak bersama soal baru. Setiap bagian memuat 100 soal lama dan 100 soal baru. Beberapa soal memakai pola serupa dengan data berbeda. Aplikasi menyebarkan variasi satu pola ke sesi berbeda dalam tiap putaran. Paket lengkap terdiri dari 40 soal objektif dengan pembahasan dan 10 pernyataan refleksi tanpa kunci benar atau salah.
+**Ulangi latihan** memakai durasi yang sama untuk sesi baru. Gunakan **Pilih latihan** untuk mengganti durasi. Sesi dan nilai lama tetap menggunakan jumlah soal dan batas waktu asalnya.
 
-Bank soal sudah tersedia. Untuk mengubah materi psikotes, edit `bank/build.cjs`, `bank/tambahan.cjs`, atau `bank/lanjutan.cjs`, lalu jalankan perintah berikut dari folder utama dengan Node.js versi modern. Perintah pertama menulis ulang `latihan-psikotes.js`. Perintah kedua menguji rotasi 4.000 sesi.
+Rotasi psikotes dimulai saat latihan baru dibuat. Muat ulang melanjutkan sesi aktif, termasuk sesi yang dimulai sebelum pembaruan. Berganti durasi tetap melanjutkan putaran yang sama. Setelah seluruh soal terpakai, aplikasi mengacak ulang bank. Jika sesi melintasi dua putaran, sisa soal lama diambil lebih dahulu. Penghapusan data browser atau pindah perangkat memulai putaran tersendiri.
+
+Saat berpindah dari bank 500 soal ke 1.000 soal, aplikasi mempertahankan soal yang sudah dibagikan dalam putaran aktif. Sisa soal diacak bersama soal baru. Setiap bagian memuat 100 soal lama dan 100 soal baru. Beberapa soal memakai pola serupa dengan data berbeda. Simulasi lengkap memuat 80% soal objektif dengan pembahasan dan 20% pernyataan refleksi tanpa kunci benar atau salah.
+
+Bank soal sudah tersedia. Untuk mengubah materi psikotes, edit `bank/build.cjs`, `bank/tambahan.cjs`, atau `bank/lanjutan.cjs`, lalu jalankan perintah berikut dari folder utama dengan Node.js versi modern. Perintah pertama menulis ulang `latihan-psikotes.js`. Perintah kedua menguji rotasi 4.000 sesi dan 720 sesi berganti durasi.
 
 ```powershell
 node bank/build.cjs

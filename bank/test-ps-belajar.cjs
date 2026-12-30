@@ -1,10 +1,10 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const data=new Map(),localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),get length(){return data.size},key:i=>[...data.keys()][i]};
-function boot(search){
+function boot(search,level=1){
  const events={},els={};
  let timers=0;
- const node=()=>({dataset:{},querySelector:node,focus(){},replaceWith(){},showModal(){},close(){},scrollIntoView(){},classList:{toggle(){}}});
+ const node=()=>({dataset:{},querySelector:selector=>selector?.includes("duration")?{value:String(level)}:node(),focus(){},replaceWith(){},showModal(){},close(){},scrollIntoView(){},classList:{toggle(){}}});
  const ctx=vm.createContext({URLSearchParams,document:{addEventListener:(e,f)=>events[e]=f,querySelector:s=>els[s]??=node(),querySelectorAll:()=>[]},window:{location:{search},addEventListener(){},scrollTo(){}},localStorage,setInterval(){timers++}});
  const run=s=>vm.runInContext(s,ctx);
  for(const [,src] of fs.readFileSync('psikotes.html','utf8').matchAll(/script defer src="([^"]+)"/g))run(fs.readFileSync(src.split('?')[0],'utf8'));
@@ -12,7 +12,9 @@ function boot(search){
  return {run,click:(action,index)=>events.click({target:{closest:()=>({dataset:{action,index}})}})};
 }
 const cat=boot('');
-cat.click('start',-2);
+cat.click('choose',-2);
+assert.equal(cat.run('session'),null);
+cat.click('begin',-2);
 cat.click('pick',1);
 assert(!cat.run('panel().includes(session.items[0].reason)'));
 const timed=[...data];
@@ -74,7 +76,7 @@ console.log('OK: migrasi 5 ke 20 soal dan 10 sesi unik per bagian.');
 // Latihan bertimer memiliki rotasi terpisah dan tetap menyimpan nilai lama.
 for(let t=0;t<5;t++){
  const timedApp=boot('');
- timedApp.click('start',t);
+ timedApp.click('choose',t);timedApp.click('begin',t);
  const {run}=timedApp;
  assert.equal(run('session.deadline-session.startTime'),720000);
  assert.equal(run('session.items.length'),20);
@@ -90,3 +92,30 @@ for(let t=0;t<5;t++){
  assert.equal(row.filled,t===4?20:0);
 }
 console.log('OK: 5 bagian bertimer, 20 soal, 12 menit, muat ulang, waktu habis dan penyimpanan nilai.');
+for(const mode of [-2,0,1,2,3,4]){
+ for(const level of [0,1,2]){
+  const count=(mode===-2?[25,50,100]:[10,20,40])[level];
+  const minutes=(mode===-2?[10,30,75]:[4,12,30])[level];
+  const {run,click}=boot('',level);
+  const before=run('JSON.stringify(session)');
+  click('choose',mode);
+  assert(run('dialog.innerHTML').includes(minutes+' menit'));
+  click('cancel');
+  assert.equal(run('JSON.stringify(session)'),before);
+  click('choose',mode);click('begin',mode);
+  assert.equal(run('session.items.length'),count);
+  assert.equal(run('session.deadline-session.startTime'),minutes*60000);
+  assert.equal(run('session.level'),level);
+  const reload=boot('');
+  assert.equal(reload.run('JSON.stringify(session)'),run('JSON.stringify(session)'));
+  reload.run('session.answers=session.items.map(q=>q.key??1);Date.now=()=>session.deadline;tick()');
+  const row=JSON.parse(data.get('ruangCAT.psikotes.hasil.v1.'+run('session.startTime')));
+  assert(row.timeout);
+  assert.equal(row.right,mode===-2?count*4/5:mode===4?0:count);
+  assert.equal(row.filled,mode===-2?count/5:mode===4?count:0);
+  reload.click('restart');
+  assert.equal(reload.run('session.deadline-session.startTime'),minutes*60000);
+  assert.equal(reload.run('session.items.length'),count);
+ }
+}
+console.log('OK: 18 kombinasi, batal, waktu, pemulihan, penilaian, refleksi, riwayat dan pengulangan.');

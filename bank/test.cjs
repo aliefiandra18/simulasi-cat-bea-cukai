@@ -3,7 +3,7 @@ const src=['latihan-psikotes','riwayat-psikotes','psikotes'].map(x=>fs.readFileS
 const base=src.slice(0,src.indexOf('try{session=JSON.parse'));
 const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),key:i=>[...store.keys()][i],get length(){return store.size}};
 const ctx=()=>{let box={localStorage:storage,window:{addEventListener(){}},document:{querySelector(){return {}},addEventListener(){}}};
-vm.runInNewContext(base+';this.bank=bankPs;this.next=(m,s)=>{session=s;return build(m)}',box);return box};
+vm.runInNewContext(base+';this.bank=bankPs;this.next=(m,s,level)=>{session=s;return build(m,level)}',box);return box};
 let context=ctx();
 const bank=context.bank.flat();assert.equal(new Set(bank.map(q=>q.prompt)).size,1000);
 assert.deepEqual(Array.from(context.bank,g=>g.length),[200,200,200,200,200]);
@@ -67,3 +67,27 @@ const step=10;
   assert.ok(past.every(s=>s.size===200));
  }
 console.log('OK: migrasi putaran lama pada 11 posisi paket lengkap.');
+
+// Mengganti durasi di tengah putaran tidak boleh melompati sisa soal.
+for(const mode of [-2,0,1,2,3,4]){
+ store.clear();
+ const used=context.bank.map(()=>new Set());
+ let previous=[];
+ for(let i=0;i<120;i++){
+  if(i%7===0)context=ctx();
+  const level=[0,2,1,0,1,2,2][i%7];
+  const items=context.next(mode,{items:previous},level);
+  assert.equal(items.length,(mode===-2?[25,50,100]:[10,20,40])[level]);
+  const prev=new Set(previous.map(q=>q.prompt));
+  assert.equal(new Set(items.map(q=>q.prompt)).size,items.length);
+  for(const q of items){
+   assert(!prev.has(q.prompt));
+   const seen=used[q.topic];
+   assert(!seen.has(q.prompt));
+   seen.add(q.prompt);
+   if(seen.size===200)seen.clear();
+  }
+  previous=items;
+ }
+}
+console.log('OK: 720 sesi berganti durasi, termasuk saat pergantian putaran.');

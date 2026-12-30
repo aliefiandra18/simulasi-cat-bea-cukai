@@ -23,6 +23,16 @@ const choosing=study&&studyMode===null;
 const studyKey=m=>'ruangCAT.psikotes.belajar.'+m;
 const studyHome='<a class="psBack" href="psikotes.html?mode=belajar">Pilih bagian</a>';
 const fullKey=study?'ruangCAT.psikotes.belajar.lengkap':'ruangCAT.psikotes.lengkap.v2';
+const presets=[
+  {name:'Cepat',full:25,part:10,seconds:24},
+  {name:'Sedang',full:50,part:20,seconds:36},
+  {name:'Lama',full:100,part:40,seconds:45}
+];
+function formatFor(mode,level=1){
+  const preset=presets[level];
+  const count=mode===-2?preset.full:preset.part;
+  return {...preset,count,minutes:count*preset.seconds/60};
+}
 const sectionSizeFor=full=>full?10:20;
 const shortKey=study?'ruangCAT.psikotes.belajar.bagian20':'ruangCAT.psikotes.waktu.bagian20';
 function loadDecks(full){
@@ -35,7 +45,7 @@ function loadDecks(full){
       const size=r?.deck?.length===100?100:bankPs[t].length;
       return r && Array.isArray(r.deck) && (r.deck.length===size||!r.deck.length) &&
         new Set(r.deck).size===r.deck.length && r.deck.every(i=>Number.isInteger(i)&&i>=0&&i<size) &&
-        Number.isInteger(r.cursor)&&r.cursor>=0&&r.cursor<=r.deck.length&&r.cursor%sectionSizeFor(full)===0 &&
+        Number.isInteger(r.cursor)&&r.cursor>=0&&r.cursor<=r.deck.length&&r.cursor%(study?sectionSizeFor(full):sectionSizeFor(full)/2)===0 &&
         (!full || r.cursor===data[0].cursor);
     });
     return valid?data:empty();
@@ -55,7 +65,7 @@ function newDeck(pool,size,avoid){
   }
   const group=id=>pool[id].group;
   // Saat berganti putaran, hindari soal dari sesi terakhir.
-  const front=Math.ceil(10/size);
+  const front=4; // Lindungi sesi yang melintasi putaran dan satu sesi panjang sesudahnya.
   for(const batch of batches.slice(0,front)){
     for(const [i,id] of batch.entries()){
       if(!avoid.has(id))continue;
@@ -65,6 +75,12 @@ function newDeck(pool,size,avoid){
         if(j<0)continue;
         [batch[i],other[j]]=[other[j],batch[i]];
         break;
+      }
+      // Utamakan soal baru bila tak ada pertukaran yang mempertahankan pola.
+      if(avoid.has(batch[i])){
+        const other=batches.slice(front).find(row=>row.some(v=>!avoid.has(v)));
+        const j=other.findIndex(v=>!avoid.has(v));
+        [batch[i],other[j]]=[other[j],batch[i]];
       }
     }
   }
@@ -91,31 +107,38 @@ function makeItem(q){
   const options=shuffle(q.options);
   return {...q,options,key:options.indexOf(q.options[q.key])};
 }
-function draw(topic,size,state){
+function draw(topic,size,state,blockSize=size){
   const pool=bankPs[topic];
   if(state.deck.length===100&&pool.length===200){
     // Pertahankan seluruh awalan yang telah dibagikan di browser ini.
     const prefix=state.deck.slice(0,state.cursor);
     const seen=new Set(prefix);
     const rest=pool.map((_,i)=>i).filter(i=>!seen.has(i));
-    const order=newDeck(rest.map(i=>pool[i]),size,new Set());
+    const order=newDeck(rest.map(i=>pool[i]),blockSize,new Set());
     state.deck=prefix.concat(order.map(i=>rest[i]));
   }
-  if(state.cursor===state.deck.length){
-    const avoid=new Set(state.deck.slice(-Math.max(10,size)));
-    const last=new Set((session?.items??[]).filter(q=>q.topic===topic).map(q=>q.prompt));
-    pool.forEach((q,id)=>{if(last.has(q.prompt))avoid.add(id);});
-    state.deck=newDeck(pool,size,avoid);
-    state.cursor=0;
+  // Semua durasi memakai urutan yang sama. Habiskan sisa putaran dulu.
+  const ids=[];
+  while(ids.length<size){
+    if(state.cursor===state.deck.length){
+      const avoid=new Set(state.deck.slice(-2*blockSize));
+      const last=new Set((session?.items??[]).filter(q=>q.topic===topic).map(q=>q.prompt));
+      pool.forEach((q,id)=>{if(last.has(q.prompt))avoid.add(id);});
+      state.deck=newDeck(pool,blockSize,avoid);
+      state.cursor=0;
+    }
+    const end=Math.min(state.deck.length,state.cursor+size-ids.length);
+    ids.push(...state.deck.slice(state.cursor,end));
+    state.cursor=end;
   }
-  const ids=state.deck.slice(state.cursor,state.cursor+size);
-  state.cursor+=size;
   return ids.map(id=>makeItem(pool[id]));
 }
-function build(selected){
+function build(selected,level=1){
   const full=selected===-2;
   const rotation=loadDecks(full);
-  const items=(selected<0?[0,1,2,3,4]:[selected]).flatMap(topic=>draw(topic,sectionSizeFor(full),rotation[topic]));
+  const sections=full?topics.map((_,i)=>i):[selected];
+  const size=formatFor(selected,level).count/sections.length;
+  const items=sections.flatMap(topic=>draw(topic,size,rotation[topic],sectionSizeFor(full)));
   try{localStorage.setItem(full?fullKey:shortKey,JSON.stringify(rotation));}catch{warning();}
   return items;
 }
@@ -149,20 +172,20 @@ function studyMenu(){
 }
 function menu(){
   const sectionSize=bankPs[0].length;
-  const next=1+(loadDecks(true)[0].cursor%sectionSize)/10;
+  const remaining=sectionSize-loadDecks(true)[0].cursor%sectionSize;
   const bankSize=bankPs.reduce((sum,part)=>sum+part.length,0);
   tools.innerHTML=session?.done?'<button data-action="review">Hasil terakhir</button>':'';
   view.innerHTML=`<section class="hero"><img src="pelabuhan.svg" alt=""><div class="heroText">
     <div class="kicker">BEA CUKAI · SMA / SEDERAJAT</div>
     <h1>Simulasi Psikotes</h1>
     <p>Petugas Lalu Lintas Barang Impor, Ekspor, dan Barang Kena Cukai</p>
-    <div class="psStart"><button class="gold" data-action="start" data-index="-2">Mulai simulasi</button>
+    <div class="psStart"><button class="gold" data-action="choose" data-index="-2">Mulai simulasi</button>
     <a class="psLearn" href="psikotes.html?mode=belajar">Mode belajar</a>
-    <span>50 soal · 30 menit</span><span>Tanpa timer</span></div></div></section>
+    <span>25–100 soal · 10–75 menit</span><span>Tanpa timer</span></div></div></section>
     <section class="psSections"><div class="row" style="flex-wrap:wrap"><h2>Latihan per bagian</h2><a href="#psProgress">Grafik dan riwayat</a></div>
-    <p class="muted">20 soal · 12 menit per bagian</p>
-    <div class="psRotation"><strong>${bankSize.toLocaleString('id-ID')} soal</strong><span>Latihan lengkap berikutnya · sesi ${next} dari ${sectionSize/10}. Setiap sesi berisi 10 dari ${sectionSize} soal per bagian tanpa pengulangan dalam satu putaran di browser ini. Latihan per bagian memiliki putaran terpisah berisi 10 sesi untuk setiap bagian.</span></div>
-    <div class="practiceList">${topics.map(([name,hint],i)=>`<button data-action="start" data-index="${i}">${name}<span class="muted">${hint}</span></button>`).join('')}
+    <p class="muted">Pilih bagian, lalu pilih durasi · 10–40 soal dalam 4–30 menit</p>
+    <div class="psRotation"><strong>${bankSize.toLocaleString('id-ID')} soal</strong><span>Simulasi lengkap masih memiliki ${remaining*topics.length} soal di putaran ini. Ganti durasi kapan saja sebelum mulai. Latihan per bagian memakai urutan terpisah, masing-masing ${sectionSize} soal per putaran.</span></div>
+    <div class="practiceList">${topics.map(([name,hint],i)=>`<button data-action="choose" data-index="${i}">${name}<span class="muted">${hint}</span></button>`).join('')}
       <a class="koranLink" href="tes-koran.html">Tes Koran<span class="muted">Latihan terpisah · Pilih 1–15 menit dan pantau konsistensi tiap interval.</span></a>
     </div></section>
     <section id="psProgress" class="panel"></section>
@@ -174,12 +197,32 @@ function menu(){
   progressPs.mount();
   window.scrollTo(0,0);
 }
-function start(selected){
+function chooseDuration(mode){
+  if(mode!==-2&&!topics[mode])return;
+  const title=mode===-2?'Simulasi lengkap':topics[mode][0];
+  const options=presets.map((preset,i)=>{
+    const {count,minutes}=formatFor(mode,i);
+    return `<label class="psDuration">
+      <input type="radio" name="duration" value="${i}" ${i===1?'checked':''}>
+      <span><b>${preset.name}</b><small>${preset.seconds} detik per soal</small></span>
+      <span>${count} soal<b>${minutes} menit</b></span>
+    </label>`;
+  }).join('');
+  dialog.innerHTML=`<h2 id="dialogTitle">Pilih durasi</h2>
+    <p>${title}</p>
+    <div role="radiogroup" aria-label="Durasi latihan">${options}</div>
+    <p class="muted">Waktu per soal hanya rata-rata. Timer berlaku untuk seluruh sesi dan dimulai saat kamu menekan Mulai.</p>
+    <div class="flex"><button data-action="cancel">Kembali</button>
+    <button class="primary" data-action="begin" data-index="${mode}">Mulai</button></div>`;
+  dialog.showModal();
+}
+function start(selected,level=1){
   if(selected!==-2&&!topics[selected])return menu();
   const mode=selected;
-  const items=build(mode);
+  if(study||!presets[level])level=1;
+  const items=build(mode,level);
   const startTime=Date.now();
-  session={items,mode,startTime,deadline:study?null:startTime+items.length*36000,answers:items.map(()=>null),index:0,done:false};
+  session={items,mode,level,startTime,deadline:study?null:startTime+items.length*presets[level].seconds*1000,answers:items.map(()=>null),index:0,done:false};
   save();
   render();
   window.scrollTo(0,0);
@@ -189,6 +232,11 @@ function status(i){
   if(answer===null)return 'Kosong';
   if(item.key===null)return 'Diisi';
   return item.key===answer?'Benar':'Salah';
+}
+function sessionLabel(){
+  if(study)return 'Mode belajar · Tanpa timer';
+  const label=presets[session.level]?.name;
+  return (label?label+' · ':'')+session.items.length+' soal · '+(session.deadline-session.startTime)/60000+' menit';
 }
 function result(){
   const {items,answers}=session;
@@ -217,7 +265,7 @@ function panel(){
     if(reflection)return '';
     return `<div class="answer feedback ${i===q.key?'correct':selected?'wrong':''}">${content}<small>${i===q.key?'Kunci ':''}${selected?'Jawabanmu':''}</small></div>`;
   }).join('');
-  return `${study?'<strong class="psBadge">Mode belajar · Tanpa timer</strong>':''}<h2>${done?'Pembahasan':'Soal'} ${index+1} <span>/ ${items.length}</span></h2>
+  return `<strong class="psBadge">${sessionLabel()}</strong><h2>${done?'Pembahasan':'Soal'} ${index+1} <span>/ ${items.length}</span></h2>
     <p class="muted">${topics[q.topic][0]}</p>
     ${reflection&&!reveal?'<p class="psNote">Pilih sesuai kebiasaanmu sehari-hari. Bagian ini tidak memiliki jawaban benar atau salah.</p>':''}
     <div class="prompt">${q.prompt}</div>
@@ -285,7 +333,7 @@ function tick(){
 function confirmAction(repeat){
   const blank=session.answers.filter(a=>a===null).length;
   dialog.innerHTML=`<h2 id="dialogTitle">${repeat?'Ulangi latihan?':'Akhiri latihan?'}</h2>
-    <p>${repeat?study?'Pembahasan ini akan diganti dengan paket belajar baru tanpa timer.':'Paket berikutnya memakai soal berbeda. Nilai tetap tersimpan, tetapi pembahasan ini akan diganti.':blank+' soal masih kosong. Setelah selesai, jawaban dikunci.'}</p>
+    <p>${repeat?study?'Pembahasan ini akan diganti dengan paket belajar baru tanpa timer.':'Paket baru · '+presets[session.level??1].name+' · '+formatFor(session.mode,session.level).count+' soal · '+formatFor(session.mode,session.level).minutes+' menit. Nilai lama tetap tersimpan.':blank+' soal masih kosong. Setelah selesai, jawaban dikunci.'}</p>
     <div class="flex"><button data-action="cancel">Kembali</button><button class="primary" data-action="${repeat?'restart':'finish'}">${repeat?'Mulai lagi':'Lihat hasil'}</button></div>`;
   dialog.showModal();
 }
@@ -295,7 +343,12 @@ document.addEventListener('click',event=>{
   if(!study&&session&&!session.done&&Date.now()>=session.deadline)return finish();
   const index=Number(button.dataset.index??-1);
   switch(button.dataset.action){
-    case 'start': return start(index);
+    case 'choose': return chooseDuration(index);
+    case 'begin': {
+      const level=Number(dialog.querySelector('input[name="duration"]:checked').value);
+      dialog.close();
+      return start(index,level);
+    }
     case 'menu': return menu();
     case 'review': return render();
     case 'pick':
@@ -323,7 +376,7 @@ document.addEventListener('click',event=>{
       break;
     case 'ask': return confirmAction(false);
     case 'repeat': return confirmAction(true);
-    case 'restart': dialog.close(); return start(session.mode);
+    case 'restart': dialog.close(); return start(session.mode,session.level);
     case 'cancel': return dialog.close();
     case 'finish': return finish();
   }

@@ -90,3 +90,15 @@ footer{margin-top:20px}
 #psFeedback{scroll-margin-top:90px}
 .psBadge{color:var(--green);font-size:.93rem}
 @media(max-width:480px){.psLearn,.psBack{font-size:.87rem}#tools:has(.psBack){gap:3px}.brand:has(+ #tools .psBack) svg{display:none}}
+.psDuration{display:flex;align-items:center;gap:14px;padding:13px 16px;margin:9px 0;border-radius:12px;border:1px solid var(--border);cursor:pointer}
+.psDuration:hover,.psDuration:has(:checked){background:var(--mint);border-color:var(--green)}
+.psDuration:has(:focus-visible){outline:3px solid #4182e8}
+.psDuration input{width:18px;height:18px;accent-color:var(--green);margin:0;flex:none}
+.psDuration b,.psDuration small{display:block}
+.psDuration small{color:var(--muted)}
+.psDuration span:last-child{margin-left:auto;text-align:right;white-space:nowrap}
+.psDuration b{color:var(--green)}
+@media(max-width:460px){
+ .psDuration{padding:10px;gap:8px;font-size:.91rem}
+ .psStart span{font-size:.78rem}
+}
