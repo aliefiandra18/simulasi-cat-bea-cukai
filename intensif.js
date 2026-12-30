@@ -27,7 +27,7 @@
   dialog.close();
   state=s;
   if(!state){landing();return}
-  pack=generate(state.seed,state.bankVersion===3?bankSedang:state.bankVersion===2?bankHots:bankPs);
+  pack=generate(state.seed,tingkatPs.of(state)?.bank??bankPs);
   if(catchUp(state,Date.now()))save();
   render();
  }
@@ -42,14 +42,16 @@
   tools.innerHTML=link;
   view.innerHTML=`<section class="hero"><img src="pelabuhan.svg" alt=""><div class="heroText">
    <div class="kicker">PSIKOTES · LATIHAN MANDIRI</div><h1>Simulasi<br>Intensif</h1>
-   <p>8 subtes · 135 menit · Tingkat sedang<br>295 soal dan Tes Koran</p>
+   <p>8 subtes · 135 menit<br>295 soal dan Tes Koran</p>
+   ${tingkatPs.picker(tingkatPs.of(state)?.id)}
    <div class="intActions">${btn('start','Mulai simulasi','gold')}${historyLink}</div></div></section>
    <section class="brief"><div class="panel"><h2>Urutan subtes</h2>
    ${specs.map((s,i)=>`<div class="schedule"><b>${i+1}</b><span>${s.name}<small>${s.count?s.count+' soal':'Angka acak'}</small></span><strong>${s.minutes} menit</strong></div>`).join('')}</div>
    <div class="panel"><h2>Sebelum mulai</h2><ul>
    <li>Setiap subtes punya timer sendiri. Saat waktu habis, subtes berikutnya langsung dimulai tanpa jeda. Waktu terus berjalan meskipun tab ditutup.</li>
    <li>Kamu boleh berpindah soal di subtes aktif. Setelah dikunci, jawaban tidak bisa diubah dan sisa waktu tidak dibawa ke subtes berikutnya.</li>
-   <li>Memori dimulai dengan 2 menit menghafal isi tabel dan dilanjutkan 8 menit menjawab tanpa melihat tabel.</li>
+   <li>Memori dimulai dengan 2 menit menghafal. Mudah memakai 5 baris, Sedang 10 baris, dan Sulit juga menguji urutan 10 baris.</li>
+   <li>Tingkat kesulitan berlaku untuk enam subtes objektif. Kepribadian dan Tes Koran tetap sama.</li>
    <li>Untuk Tes Koran, tekan <b>1</b> jika jumlah kedua angka ganjil dan <b>0</b> jika genap.</li>
    <li>Gunakan satu tab. Riwayat intensif tersimpan di browser ini, terpisah dari latihan harian.</li></ul>
    <p class="muted">Paket latihan mandiri. Susunan, durasi, dan skor bukan ketentuan resmi seleksi CPNS.</p></div></section>${historyPanel}`;
@@ -67,8 +69,8 @@
   const i=state.step,s=specs[i],p=state.parts[i];
   memoryScreen=memorizing(state,Date.now());
   tools.innerHTML=`<span id="timer" role="timer" aria-label="Sisa waktu subtes"></span>${memoryScreen?'':btn('ask',i===7?'Selesai':'Lanjut subtes')}`;
-  const change=state.bankVersion===2?`<div class="psSwitch">Paket HOTS masih aktif.${btn('switch','Ganti ke tingkat sedang')}</div>`:'';
-  const header=`${change}<section class="phase"><div class="row"><strong>Subtes ${i+1} dari 8</strong><span>${s.minutes} menit</span></div><h2>${s.name}</h2>
+  const change=!state.difficulty&&state.bankVersion===2?`<div class="psSwitch">Paket HOTS masih aktif.${btn('switch','Ganti ke tingkat sedang')}</div>`:'';
+  const header=`${change}<section class="phase"><div class="row"><strong>Subtes ${i+1} dari 8 · ${tingkatPs.label(state)}</strong><span>${s.minutes} menit</span></div><h2>${s.name}</h2>
     <div class="track">${specs.map((x,k)=>`<span class="${k<i?'locked':k===i?'active':''}"></span>`).join('')}</div></section>`;
   if(memoryScreen){
    view.innerHTML=header+`<section class="panel memory"><h2>Hafalkan tabel · <span id="recall"></span></h2>
@@ -149,13 +151,13 @@
   const minutes=Math.ceil((state.parts[7].end-state.parts[7].start)/60000);
   const bars=state.bins.slice(0,minutes).map(([all,yes],i)=>`<div class="column" title="Menit ${i+1} · ${yes} benar dari ${all}"><b>${all}</b><div style="height:${all*110/max}px"><div style="height:${yes*110/max}px"></div></div><small>${i+1}</small></div>`).join('');
   view.innerHTML=`<section class="summary"><div><div class="kicker">HASIL SIMULASI INTENSIF</div>
-   <div class="score">${total} <small>/ 195 benar</small></div><p>Enam subtes objektif · ${clock(state.parts[7].end-state.start)}</p></div>
+   <div class="score">${total} <small>/ 195 benar</small></div><p>${tingkatPs.label(state)} · Enam subtes objektif · ${clock(state.parts[7].end-state.start)}</p></div>
    <div class="intActions">${historyLink}${btn('again','Paket baru','gold')}</div></section>
    <section class="panel focus"><h2>Prioritas latihan</h2>
     <p class="muted">Tiga persentase terendah dari bagian yang kamu coba, di luar kepribadian. Ini saran latihan, bukan batas kelulusan.</p>
     <div class="ideas">${focus.map(r=>{
      const s=specs[r.i];
-     const href=r.i===7?'tes-koran.html':s.link!==null?'psikotes.html?mode=belajar&amp;bagian='+s.link:'#review';
+     const href=r.i===7?'tes-koran.html':s.link!==null?'psikotes.html?mode=belajar&amp;tingkat='+(tingkatPs.of(state)?.id??'sedang')+'&amp;bagian='+s.link:'#review';
      return `<article><h3>${s.name} · ${pct(r.score)}</h3><p>${recommendation(r,r.i)}</p><a href="${href}">${r.i===5?'Tinjau tabel':'Latih lagi'} →</a></article>`;
     }).join('')||'<p>Belum cukup data untuk menentukan prioritas. Coba latihan per bagian terlebih dahulu.</p>'}</div>
     ${stats.some(r=>!r.done)?'<p>Belum dijawab · '+specs.filter((_,i)=>!stats[i].done).map(s=>s.name).join(', ')+'</p>':''}
@@ -192,7 +194,7 @@
   if(action==='cancel'){dialog.close();return}
   if(action==='again'&&state?.step===8){confirm('Mulai paket baru?','Saat simulasi baru dimulai, pembahasan paket sebelumnya akan diganti. Riwayat nilai dan grafik tetap tersimpan di browser ini.','reset','Paket baru');return}
   if(action==='reset'&&state?.step===8){dialog.close();landing();window.scrollTo(0,0);return}
-  const previous=state?.bankVersion===2&&state.step<8;
+  const previous=!state?.difficulty&&state?.bankVersion===2&&state.step<8;
   if(action==='switch'&&previous){
    confirm('Mulai ulang dengan soal tingkat sedang?','Paket baru dimulai dari subtes pertama dengan timer baru. Jawaban sesi aktif akan diganti dan tidak masuk riwayat. Riwayat yang sudah tersimpan tetap ada.','replace','Mulai ulang');
    return;
@@ -200,8 +202,10 @@
   if((action==='start'&&(!state||state.step===8))||(action==='replace'&&previous)){
    dialog.close();
    state=create(Date.now(),Math.floor(Math.random()*4294967296));
-   state.bankVersion=3;
-   pack=generate(state.seed,bankSedang);
+   const config=tingkatPs.get(action==='replace'?'sedang':tingkatPs.read(view));
+   state.difficulty=config.id;
+   state.bankVersion=config.version;
+   pack=generate(state.seed,config.bank);
    save();render();window.scrollTo(0,0);return;
   }
   if(!state||state.step>=8)return;

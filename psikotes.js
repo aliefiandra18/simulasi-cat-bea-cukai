@@ -3,7 +3,7 @@ const topics = [
   ['Ketelitian dan konsentrasi','Cocokkan kode, cari angka yang berbeda, dan periksa urutan data.'],
   ['Penalaran angka','Lengkapi deret dan hitung perbandingan, waktu, atau persentase.'],
   ['Verbal, logika, dan instruksi','Cari padanan kata, pahami instruksi, dan tarik kesimpulan singkat.'],
-  ['Figural dan spasial','200 soal bergambar. Kenali pola, putaran, pencerminan, dan tampak depan.'],
+  ['Figural dan spasial','200 soal bergambar per tingkat, dari arah panah hingga lipatan kertas.'],
   ['Kepribadian dan kebiasaan kerja','Refleksikan cara kerja, komunikasi, dan respons saat tertekan.']
 ];
 function shuffle(items) {
@@ -20,9 +20,14 @@ const study=params?.get('mode')==='belajar';
 const part=params?.get('bagian');
 const studyMode=part==='semua'?-2:/^[0-4]$/.test(part)?Number(part):null;
 const choosing=study&&studyMode===null;
-const studyKey=m=>'ruangCAT.psikotes.belajar.'+m;
-const studyHome='<a class="psBack" href="psikotes.html?mode=belajar">Pilih bagian</a>';
-const fullKey=study?'ruangCAT.psikotes.belajar.sedang.lengkap':'ruangCAT.psikotes.sedang.lengkap';
+const studyDifficulty=tingkatPs.get(params?.get('tingkat')).id;
+const studyKey=(m,d=studyDifficulty)=>'ruangCAT.psikotes.belajar.'+(d==='sedang'||m===4?'':d+'.')+m;
+const studyUrl=(m,d)=>'psikotes.html?mode=belajar&tingkat='+d+(m==null?'':'&bagian='+(m===-2?'semua':m));
+const studyHome='<a class="psBack" href="psikotes.html?mode=belajar&amp;tingkat=' +studyDifficulty+'">Pilih bagian</a>';
+function rotationKey(full,difficulty){
+  const prefix=study?'belajar.':full?'':'waktu.';
+  return 'ruangCAT.psikotes.'+prefix+difficulty+(full?'.lengkap':'.bagian20');
+}
 const presets=[
   {name:'Cepat',full:25,part:10,seconds:24},
   {name:'Sedang',full:50,part:20,seconds:36},
@@ -34,15 +39,15 @@ function formatFor(mode,level=1){
   return {...preset,count,minutes:count*preset.seconds/60};
 }
 const sectionSizeFor=full=>full?10:20;
-const shortKey=study?'ruangCAT.psikotes.belajar.sedang.bagian20':'ruangCAT.psikotes.waktu.sedang.bagian20';
-function loadDecks(full){
-  const empty=()=>bankSedang.map(()=>({deck:[],cursor:0}));
+function loadDecks(full,difficulty='sedang'){
+  const bank=tingkatPs.get(difficulty).bank;
+  const empty=()=>bank.map(()=>({deck:[],cursor:0}));
   try{
-    const data=JSON.parse(localStorage.getItem(full?fullKey:shortKey));
-    if(!Array.isArray(data)||data.length!==bankSedang.length)return empty();
+    const data=JSON.parse(localStorage.getItem(rotationKey(full,difficulty)));
+    if(!Array.isArray(data)||data.length!==bank.length)return empty();
     const valid=data.every((r,t)=>{
       // Bank lama mempunyai 100 soal pertama yang sama di setiap bagian.
-      const size=r?.deck?.length===100?100:bankSedang[t].length;
+      const size=r?.deck?.length===100?100:bank[t].length;
       return r && Array.isArray(r.deck) && (r.deck.length===size||!r.deck.length) &&
         new Set(r.deck).size===r.deck.length && r.deck.every(i=>Number.isInteger(i)&&i>=0&&i<size) &&
         Number.isInteger(r.cursor)&&r.cursor>=0&&r.cursor<=r.deck.length&&r.cursor%(study?sectionSizeFor(full):sectionSizeFor(full)/2)===0 &&
@@ -99,7 +104,7 @@ function expandStudy(){
   rotation[studyMode]={deck:first.concat(deck.filter(id=>!first.includes(id))),cursor:first.length};
   session.items.push(...extra.map(id=>makeItem(pool[id])));
   session.answers.push(...extra.map(()=>null));
-  try{localStorage.setItem(shortKey,JSON.stringify(rotation));}catch{warning();}
+  try{localStorage.setItem(rotationKey(false,'sedang'),JSON.stringify(rotation));}catch{warning();}
   save();
 }
 function makeItem(q){
@@ -107,8 +112,8 @@ function makeItem(q){
   const options=shuffle(q.options);
   return {...q,options,key:options.indexOf(q.options[q.key])};
 }
-function draw(topic,size,state,blockSize=size){
-  const pool=bankSedang[topic];
+function draw(topic,size,state,blockSize,bank){
+  const pool=bank[topic];
   if(state.deck.length===100&&pool.length===200){
     // Pertahankan seluruh awalan yang telah dibagikan di browser ini.
     const prefix=state.deck.slice(0,state.cursor);
@@ -133,13 +138,14 @@ function draw(topic,size,state,blockSize=size){
   }
   return ids.map(id=>makeItem(pool[id]));
 }
-function build(selected,level=1){
+function build(selected,level=1,difficulty='sedang'){
+  const bank=tingkatPs.get(difficulty).bank;
   const full=selected===-2;
-  const rotation=loadDecks(full);
+  const rotation=loadDecks(full,difficulty);
   const sections=full?topics.map((_,i)=>i):[selected];
   const size=formatFor(selected,level).count/sections.length;
-  const items=sections.flatMap(topic=>draw(topic,size,rotation[topic],sectionSizeFor(full)));
-  try{localStorage.setItem(full?fullKey:shortKey,JSON.stringify(rotation));}catch{warning();}
+  const items=sections.flatMap(topic=>draw(topic,size,rotation[topic],sectionSizeFor(full),bank));
+  try{localStorage.setItem(rotationKey(full,difficulty),JSON.stringify(rotation));}catch{warning();}
   return items;
 }
 
@@ -163,16 +169,16 @@ function studyMenu(){
     const count=saved?.done?saved.items.length:mode===-2?50:sectionSizeFor(false);
     const answered=saved?.answers.filter(a=>a!==null).length||0;
     const label=saved?.done?'Lihat hasil':saved?'Lanjutkan':'Mulai';
-    return `<a class="koranLink" href="psikotes.html?mode=belajar&amp;bagian=${mode===-2?'semua':mode}">${name}<span class="muted">${label} · ${saved?answered+' dari '+count+' dijawab':count+' soal'}</span></a>`;
+    return `<a class="koranLink" href="${studyUrl(mode,studyDifficulty)}">${name}<span class="muted">${label} · ${saved?answered+' dari '+count+' dijawab':count+' soal'}</span></a>`;
   }
   view.innerHTML=`<section class="panel"><h2>Mode belajar · Psikotes</h2>
     <p class="psNote">Tanpa timer. Pilihan pertama dikunci dan pembahasan langsung muncul. Bagian kepribadian berisi bahan refleksi.</p>
+    ${tingkatPs.picker(studyDifficulty)}
     <div class="practiceList">${card(-2,'Semua bagian')}${topics.map(([name],i)=>card(i,name)).join('')}</div>
-    <p class="muted">Progres disimpan di browser ini. Hasil belajar terpisah dari riwayat simulasi.</p></section>`;
+    <p class="muted">Progres belajar tiap tingkat disimpan terpisah di browser ini. Latihan kepribadian sama untuk semua tingkat.</p></section>`;
 }
 function menu(){
   const sectionSize=bankSedang[0].length;
-  const remaining=sectionSize-loadDecks(true)[0].cursor%sectionSize;
   const bankSize=bankSedang.reduce((sum,part)=>sum+part.length,0);
   tools.innerHTML=session?.done?'<button data-action="review">Hasil terakhir</button>':'';
   view.innerHTML=`<section class="hero"><img src="pelabuhan.svg" alt=""><div class="heroText">
@@ -184,8 +190,8 @@ function menu(){
     <span>25–100 soal · 10–75 menit</span><span>Tanpa timer</span></div></div></section>
     <a class="intensiveEntry" href="intensif.html"><span><strong>Simulasi Intensif</strong><small>8 subtes · 135 menit · 295 soal + Tes Koran</small></span><b>Buka →</b></a>
     <section class="psSections"><div class="row" style="flex-wrap:wrap"><h2>Latihan per bagian</h2><a href="#psProgress">Grafik dan riwayat</a></div>
-    <p class="muted">Tingkat sedang · Pilih bagian, lalu pilih durasi · 10–40 soal dalam 4–30 menit</p>
-    <div class="psRotation"><strong>${bankSize.toLocaleString('id-ID')} soal</strong><span>Simulasi lengkap masih memiliki ${remaining*topics.length} soal di putaran ini. Ganti durasi kapan saja sebelum mulai. Latihan per bagian memakai urutan terpisah, masing-masing ${sectionSize} soal per putaran.</span></div>
+    <p class="muted">Pilih bagian, tingkat kesulitan, dan durasi · 10–40 soal dalam 4–30 menit</p>
+    <div class="psRotation"><strong>${bankSize.toLocaleString('id-ID')} soal per tingkat</strong><span>Mudah, Sedang, atau Sulit. Tiap tingkat punya putaran sendiri. Latihan per bagian berisi ${sectionSize} soal per putaran.</span></div>
     <div class="practiceList">${topics.map(([name,hint],i)=>`<button data-action="choose" data-index="${i}">${name}<span class="muted">${hint}</span></button>`).join('')}
       <a class="koranLink" href="tes-koran.html">Tes Koran<span class="muted">Latihan terpisah · Pilih 1–15 menit dan pantau konsistensi tiap interval.</span></a>
     </div></section>
@@ -198,32 +204,46 @@ function menu(){
   progressPs.mount();
   window.scrollTo(0,0);
 }
-function chooseDuration(mode){
+function chooseDuration(mode,repeat=false){
   if(mode!==-2&&!topics[mode])return;
   const title=mode===-2?'Simulasi lengkap':topics[mode][0];
   const options=presets.map((preset,i)=>{
     const {count,minutes}=formatFor(mode,i);
     return `<label class="psDuration">
-      <input type="radio" name="duration" value="${i}" ${i===1?'checked':''}>
+      <input type="radio" name="duration" value="${i}" ${i===(repeat?session.level??1:1)?'checked':''}>
       <span><b>${preset.name}</b><small>${preset.seconds} detik per soal</small></span>
       <span>${count} soal<b>${minutes} menit</b></span>
     </label>`;
   }).join('');
-  dialog.innerHTML=`<h2 id="dialogTitle">Pilih durasi</h2>
-    <p>${title}</p>
+  const preferred=repeat?tingkatPs.of(session)?.id:'sedang';
+  dialog.innerHTML=`<h2 id="dialogTitle">${title}</h2>
+    ${mode===4?'<p>Refleksi kepribadian sama di semua tingkat dan tidak dinilai benar atau salah.</p>':tingkatPs.picker(preferred)}
+    <h3>Durasi latihan</h3>
     <div role="radiogroup" aria-label="Durasi latihan">${options}</div>
-    <p class="muted">Waktu per soal hanya rata-rata. Timer berlaku untuk seluruh sesi dan dimulai saat kamu menekan Mulai.</p>
+    <p class="muted" id="remaining"></p>
+    <p class="muted">Timer dimulai saat kamu menekan Mulai dan berlaku untuk seluruh sesi.</p>
     <div class="flex"><button data-action="cancel">Kembali</button>
     <button class="primary" data-action="begin" data-index="${mode}">Mulai</button></div>`;
+  const remaining=dialog.querySelector('#remaining');
+  function showCount(){
+    const difficulty=mode===4?'sedang':tingkatPs.read(dialog);
+    const full=mode===-2;
+    const size=tingkatPs.get(difficulty).bank[0].length;
+    const cursor=loadDecks(full,difficulty)[full?0:mode].cursor;
+    remaining.textContent=(size-cursor%size)*(full?topics.length:1)+' soal tersisa di putaran ini.';
+  }
+  dialog.onchange=showCount;
+  showCount();
   dialog.showModal();
 }
-function start(selected,level=1){
+function start(selected,level=1,difficulty=study?studyDifficulty:'sedang'){
   if(selected!==-2&&!topics[selected])return menu();
   const mode=selected;
   if(study||!presets[level])level=1;
-  const items=build(mode,level);
+  if(mode===4)difficulty='sedang';
+  const items=build(mode,level,difficulty);
   const startTime=Date.now();
-  session={items,bankVersion:3,mode,level,startTime,deadline:study?null:startTime+items.length*presets[level].seconds*1000,answers:items.map(()=>null),index:0,done:false};
+  session={items,bankVersion:tingkatPs.get(difficulty).version,difficulty:mode===4?null:difficulty,mode,level,startTime,deadline:study?null:startTime+items.length*presets[level].seconds*1000,answers:items.map(()=>null),index:0,done:false};
   save();
   render();
   window.scrollTo(0,0);
@@ -235,9 +255,10 @@ function status(i){
   return item.key===answer?'Benar':'Salah';
 }
 function sessionLabel(){
-  if(study)return 'Mode belajar · Tanpa timer';
+  const tag=session.mode===4||!tingkatPs.of(session)?tingkatPs.label(session):'Tingkat '+tingkatPs.label(session);
+  if(study)return tag+' · Tanpa timer';
   const label=presets[session.level]?.name;
-  return (label?label+' · ':'')+session.items.length+' soal · '+(session.deadline-session.startTime)/60000+' menit';
+  return tag+' · '+(label?'Durasi '+label+' · ':'')+session.items.length+' soal · '+(session.deadline-session.startTime)/60000+' menit';
 }
 function result(){
   const {items,answers}=session;
@@ -251,7 +272,7 @@ function result(){
     return `<button data-action="jump" data-index="${indices[0]}" aria-pressed="${items[session.index].topic===topic}">${name}<span class="muted">${value} dari ${indices.length} ${topic===4?'diisi · refleksi':'benar'}</span></button>`;
   }).join('');
   return `<section class="panel psReview"><div class="row"><h2>${total?'Skor latihan · '+right+' / '+total+' ('+(100*right/total).toLocaleString('id-ID',{maximumFractionDigits:1})+'%)':'Refleksi kebiasaan kerja'}</h2>${study?'<button data-action="repeat">Belajar lagi</button>':'<button data-action="menu">Pilih latihan</button>'}</div>
-    <p>${session.timeout?'Waktu habis. ':''}${answers.length-blank} terjawab · ${blank} kosong${study?' · Terpisah dari skor simulasi':' · Durasi '+clock(session.end-session.startTime)}</p>
+    <p>${session.mode===4?'':tingkatPs.label(session)+' · '}${session.timeout?'Waktu habis. ':''}${answers.length-blank} terjawab · ${blank} kosong${study?' · Terpisah dari skor simulasi':' · Durasi '+clock(session.end-session.startTime)}</p>
     ${items.some(q=>q.key===null)?'<p class="muted">Jawaban kepribadian hanya digunakan untuk refleksi dan tidak dihitung dalam skor.</p>':''}
     <div class="practiceList">${details}</div><div class="psQuick">${study?studyHome:'<a href="#psProgress">Grafik dan riwayat</a>'}<a href="#question">Lihat pembahasan</a></div></section>`;
 }
@@ -266,7 +287,7 @@ function panel(){
     if(reflection)return '';
     return `<div class="answer feedback ${i===q.key?'correct':selected?'wrong':''}">${content}<small>${i===q.key?'Kunci ':''}${selected?'Jawabanmu':''}</small></div>`;
   }).join('');
-  const change=!done&&session.bankVersion!==3&&session.mode!==4&&session.mode!==-1?
+  const change=!done&&!session.difficulty&&session.bankVersion!==3&&session.mode!==4&&session.mode!==-1?
     '<div class="psSwitch">Paket lama masih aktif.<button data-action="switch">Ganti ke tingkat sedang</button></div>':'';
   return `${change}<strong class="psBadge">${sessionLabel()}</strong><h2>${done?'Pembahasan':'Soal'} ${index+1} <span>/ ${items.length}</span></h2>
     <p class="muted">${topics[q.topic][0]}</p>
@@ -334,9 +355,14 @@ function tick(){
   timer.classList.toggle('late',remaining<=30000);
 }
 function confirmAction(repeat){
+  if(repeat&&!study)return chooseDuration(session.mode,true);
+  dialog.onchange=null;
   const blank=session.answers.filter(a=>a===null).length;
+  const note=session.mode===4?'Mulai paket refleksi baru dengan pernyataan berikutnya.':
+    'Tingkat yang sama memulai paket baru. Jika berganti tingkat, progres belajar yang sudah ada di tingkat itu akan dibuka.';
   dialog.innerHTML=`<h2 id="dialogTitle">${repeat?'Ulangi latihan?':'Akhiri latihan?'}</h2>
-    <p>${repeat?study?'Pembahasan ini akan diganti dengan paket belajar baru tanpa timer.':'Paket baru · '+presets[session.level??1].name+' · '+formatFor(session.mode,session.level).count+' soal · '+formatFor(session.mode,session.level).minutes+' menit. Nilai lama tetap tersimpan.':blank+' soal masih kosong. Setelah selesai, jawaban dikunci.'}</p>
+    ${repeat&&session.mode!==4?tingkatPs.picker(studyDifficulty):''}
+    <p>${repeat?note:blank+' soal masih kosong. Setelah selesai, jawaban dikunci.'}</p>
     <div class="flex"><button data-action="cancel">Kembali</button><button class="primary" data-action="${repeat?'restart':'finish'}">${repeat?'Mulai lagi':'Lihat hasil'}</button></div>`;
   dialog.showModal();
 }
@@ -349,8 +375,9 @@ document.addEventListener('click',event=>{
     case 'choose': return chooseDuration(index);
     case 'begin': {
       const level=Number(dialog.querySelector('input[name="duration"]:checked').value);
+      const difficulty=tingkatPs.read(dialog);
       dialog.close();
-      return start(index,level);
+      return start(index,level,difficulty);
     }
     case 'menu': return menu();
     case 'review': return render();
@@ -382,17 +409,29 @@ document.addEventListener('click',event=>{
       return dialog.showModal();
     case 'ask': return confirmAction(false);
     case 'repeat': return confirmAction(true);
-    case 'restart': dialog.close(); return start(session.mode,session.level);
+    case 'restart': {
+      const difficulty=tingkatPs.read(dialog,study?studyDifficulty:'sedang');
+      dialog.close();
+      if(study&&session.mode!==4&&difficulty!==studyDifficulty){
+        window.location.href=studyUrl(session.mode,difficulty);
+        return;
+      }
+      return start(session.mode,session.level,difficulty);
+    }
     case 'cancel': return dialog.close();
     case 'finish': return finish();
   }
+});
+document.addEventListener('change',event=>{
+  if(choosing&&event.target.name==='difficulty')
+    window.location.href=studyUrl(null,tingkatPs.get(event.target.value).id);
 });
 try{session=JSON.parse(localStorage.getItem(storageKey));}catch{warning();}
 if(study){
   document.title='Mode belajar • Psikotes';
   if(choosing)studyMenu();
   else if(session?.items?.length){
-    if(studyMode>=0&&!session.done&&session.items.length===5)expandStudy();
+    if(studyMode>=0&&!session.done&&session.items.length===5&&studyDifficulty==='sedang')expandStudy();
     render();
   }
   else start(studyMode);

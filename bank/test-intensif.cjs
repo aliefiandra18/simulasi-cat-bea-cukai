@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=file=>fs.readFileSync(file,'utf8');
-const bank=['latihan-psikotes.js','bank/figural.js','bank/hots.js','bank/sedang.js','bank/intensif.js'].map(source).join('\n');
+const bank=['latihan-psikotes.js','bank/figural.js','bank/hots.js','bank/sedang.js','bank/mudah.js','bank/tingkat.js','bank/intensif.js'].map(source).join('\n');
 const [engine,questions]=vm.runInNewContext(bank+';[intensive,bankSedang]');
 const {specs,generate,create,catchUp,lock,answer,deadline,summarize}=engine;
 assert.equal(specs.reduce((sum,s)=>sum+s.minutes,0),135);
@@ -182,3 +182,29 @@ assert.equal(saved().step,0);
 assert.equal(saved().parts[0].answers[0],null);
 assert.deepEqual(historyKeys(),oldKeys);
 assert.doesNotMatch(app.view(),/Ganti ke tingkat sedang/);
+
+// Paket yang dipilih sendiri harus bertahan setelah muat ulang, termasuk Sulit.
+data.clear();
+app=boot();
+for(const [difficulty,version] of [['mudah',4],['sedang',3],['sulit',2]]){
+ app.$('#view').querySelector=sel=>sel.includes('difficulty')?{value:difficulty}:null;
+ app.click('start');
+ assert.equal(saved().difficulty,difficulty);
+ assert.equal(saved().bankVersion,version);
+ app.click('pick',1);
+ app=boot();
+ assert.equal(saved().parts[0].answers[0],1);
+ assert.doesNotMatch(app.view(),/Ganti ke tingkat sedang/);
+ now+=85*60000;
+ app.tick();
+ assert.equal((app.view().match(/<tbody>(.*?)<\/tbody>/s)[1].match(/<tr>/g)||[]).length,difficulty==='mudah'?5:10);
+ now+=50*60000;
+ app.tick();
+ const level=app.$('#intLevel');
+ level.value=difficulty;level.onchange();
+ assert.match(graph(),/Rincian 1 sesi/);
+ app.click('again');app.click('reset');
+}
+app=boot();
+assert.match(graph(),/Rincian 3 sesi/);
+console.log('OK: tiga tingkat intensif, jumlah baris memori, muat ulang dan filter grafik.');

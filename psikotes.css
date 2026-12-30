@@ -134,3 +134,40 @@ footer{margin-top:20px}
 .prompt .hFig[viewBox="0 0 256 222"],.prompt .hFig[viewBox="0 0 256 110"]{width:min(100%,320px)}
 .prompt .hFig[viewBox="0 0 432 104"]{width:min(100%,480px)}
 .prompt .hFig[viewBox="0 0 140 94"]{width:min(100%,225px)}
+
+/* Kesulitan terpisah dari durasi. */
+.psLevels{border:0;padding:0;margin:16px 0 20px;max-width:475px;min-width:0}
+.psLevels legend{padding:0;font-weight:700;font-size:1.04rem;margin-bottom:9px}
+.psLevelOptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.psLevelOptions label{position:relative;cursor:pointer}
+.psLevelOptions input{position:absolute;opacity:0;width:1px;height:1px}
+.psLevelOptions span{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;border:1px solid var(--border);border-radius:10px;background:white;color:var(--ink);font-weight:650;font-size:.94rem}
+.psLevelOptions svg{color:var(--green)}
+.psLevelOptions label:hover span{border-color:var(--green)}
+.psLevelOptions input:checked+span{background:var(--green);border-color:var(--green);color:white}
+.psLevelOptions input:checked+span svg{color:#adf4df}
+.psLevelOptions input:focus-visible+span{outline:3px solid #438bf4;outline-offset:3px}
+.psLevels small{display:none;margin-top:9px;color:var(--muted);font-size:.89rem}
+.psLevels:has([value=mudah]:checked) .tip-mudah,.psLevels:has([value=sedang]:checked) .tip-sedang,.psLevels:has([value=sulit]:checked) .tip-sulit{display:block}
+.hero .psLevels{width:min(100%,410px);border-radius:14px;background:#092f48eb;padding:0 12px 12px;margin:0 0 20px -12px}
+.hero .psLevels small{color:#e1eef3}
+.hero .psLevelOptions input:checked+span{border-color:#9ae4cb;background:#a7ebd6;color:var(--ink)}
+.hero .psLevelOptions input:checked+span svg{color:var(--green)}
+.hero:has(.psLevels) .heroText{padding-block:30px}
+.hero:has(.psLevels) p{margin-bottom:18px}
+.psFilters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:100%}
+.psFilters select,#intHistory .psFilters select{flex:1 1 155px;width:auto;min-width:0;max-width:100%;margin:0}
+#intHistory .psFilters{width:min(100%,460px)}
+#intHistory .psFilters #trendPart{flex-grow:3;flex-basis:245px}
+#dialog:has(.psLevels){max-height:92dvh;overflow-y:auto}
+#dialog:has(.psLevels) .muted{margin:7px 0;font-size:.87rem}
+#dialog:has(.psLevels) .flex{margin-top:16px}
+@media(max-width:630px){
+ .hero:has(.psLevels) .heroText{padding-bottom:43vw;background:linear-gradient(180deg,#092f48 58%,transparent 82%)}
+ .hero .psLevels{margin-left:0;padding:0 0 10px}
+ .psFilters{width:100%}
+ #dialog:has(.psLevels){padding:18px}
+ .psLevelOptions span{font-size:.88rem;gap:4px}
+ .psLevelOptions svg{width:15px}
+}
+@media(max-width:360px){.psLevelOptions svg{display:none}}

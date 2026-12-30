@@ -15,16 +15,24 @@ Aplikasi web untuk berlatih SKB CAT, psikotes, dan Tes Koran secara mandiri. Mat
 | Tes Koran | Penjumlahan dua angka acak dengan jawaban 0 untuk genap dan 1 untuk ganjil | 1, 3, 5, 10, atau 15 menit |
 
 - **SKB CAT** mengacak soal dan pilihan, menyediakan penanda ragu-ragu, serta menampilkan pembahasan setiap opsi. Jawaban benar mendapat 5 poin dengan skor maksimum 500.
-- **Psikotes** memuat 1.000 soal dalam lima bagian, masing-masing 200 soal. Simulasi lengkap mengambil jumlah soal yang sama dari tiap bagian. Dalam satu putaran, setiap soal muncul satu kali. Latihan per bagian memakai rotasi terpisah dari paket lengkap sehingga soal di kedua jenis rotasi dapat beririsan. Nilai dihitung dari seluruh soal objektif, termasuk yang kosong. Bagian kepribadian hanya untuk refleksi.
+- **Psikotes** memuat 1.000 soal per tingkat dalam lima bagian, masing-masing 200 soal. Simulasi lengkap mengambil jumlah soal yang sama dari tiap bagian. Dalam satu putaran, setiap soal muncul satu kali. Latihan per bagian memakai rotasi terpisah dari paket lengkap sehingga soal di kedua jenis rotasi dapat beririsan. Nilai dihitung dari seluruh soal objektif, termasuk yang kosong. Bagian kepribadian hanya untuk refleksi.
 - **Tes Koran** menghitung kecepatan dan ketelitian serta menampilkan grafik konsistensi. Untuk sesi 10 dan 15 menit, satu interval berlangsung satu menit.
 
 Ketiga modul menyimpan riwayat di browser. Gunakan alamat situs, perangkat, dan profil browser yang sama untuk melanjutkan latihan. Timer tetap berjalan ketika halaman ditutup.
 
-## Psikotes tingkat sedang
+## Pilihan tingkat kesulitan Psikotes
 
-Mode belajar, latihan bertimer, dan Simulasi Intensif memakai paket tingkat sedang. Latihan mencakup ketelitian, hitungan singkat, deret, perbandingan, analogi, dan logika sederhana. Semua 200 soal figural dan keempat opsi per soal menggunakan gambar SVG. Fokus pada satu aturan per soal, misalnya perputaran, pencerminan, perubahan posisi, gabungan pola, atau tampak depan. Dalam subtes memori, cukup ingat pasangan kode, muatan, dan tujuan.
+Pilih tingkat saat memulai [simulasi harian](https://aliefiandra18.github.io/simulasi-cat-bea-cukai/psikotes.html), latihan per bagian, mode belajar, atau Simulasi Intensif. Pilihan awal adalah **Sedang**. Kesulitan soal dan durasi dapat dipilih secara terpisah pada latihan harian. Misalnya, kamu bisa mengerjakan soal Mudah dengan durasi Lama.
 
-Sesi dan laporan lama tetap memakai soal aslinya. Saat paket HOTS masih berjalan, pilih **Ganti ke tingkat sedang** lalu **Mulai ulang** untuk mengganti jawaban sesi aktif dan memulai dari awal. Riwayat sesi yang sudah selesai tetap tersimpan. Putaran soal untuk versi ini dimulai dari awal. Kesulitan merupakan rancangan latihan mandiri dan belum dikalibrasi terhadap ujian resmi.
+| Tingkat | Contoh latihan | Memori pada Simulasi Intensif |
+| --- | --- | --- |
+| [Mudah](https://aliefiandra18.github.io/simulasi-cat-bea-cukai/psikotes.html?mode=belajar&tingkat=mudah) | Hitungan dasar, sinonim, mencocokkan gambar, menggeser satu tanda | 5 baris, pertanyaan langsung |
+| [Sedang](https://aliefiandra18.github.io/simulasi-cat-bea-cukai/psikotes.html?mode=belajar&tingkat=sedang) | Deret, perbandingan, analogi, rotasi dan pencerminan | 10 baris, pertanyaan langsung |
+| [Sulit](https://aliefiandra18.github.io/simulasi-cat-bea-cukai/psikotes.html?mode=belajar&tingkat=sulit) | Penalaran beberapa langkah dan pola dengan lebih dari satu aturan | 10 baris, pasangan data dan urutan baris |
+
+Setiap tingkat memuat 200 soal figural dengan gambar SVG pada soal dan keempat pilihan. Beberapa soal dapat beririsan antartingkat. Pernyataan kepribadian dipakai bersama untuk refleksi, tanpa skor benar atau salah. Aturan Tes Koran juga tetap sama. Tingkat kesulitan dirancang untuk latihan mandiri dan belum dikalibrasi terhadap ujian resmi.
+
+Sesi aktif tetap menggunakan paket yang dipilih saat mulai. Progres belajar dan putaran soal objektif tersimpan terpisah per tingkat di browser. Pada **Grafik dan riwayat**, gunakan filter tingkat untuk membandingkan hasil latihan harian atau intensif yang setara. Riwayat yang tingkatnya tidak diketahui ditampilkan sebagai **Paket lama** saat memilih **Semua tingkat**.
 
 ## Simulasi Intensif
 
@@ -83,9 +91,9 @@ Alamat standar proyek mengikuti pola `https://USERNAME.github.io/simulasi-cat-be
 
 ## Pengembangan dan pengujian
 
-**Mode belajar Psikotes** tersedia di [menu belajar](https://aliefiandra18.github.io/simulasi-cat-bea-cukai/psikotes.html?mode=belajar). Pilih 50 soal campuran atau 20 soal dari satu bagian. Setiap bagian memiliki 200 soal untuk 10 sesi belajar per putaran. Rotasi per bagian dimulai ulang pada pembaruan ini. Sesi lima soal yang belum selesai mendapat 15 soal tambahan. Tanpa timer, jawaban pertama terkunci dan langsung membuka kunci serta cara menjawab atau bahan refleksi kepribadian. Buka kembali bagian yang sama untuk melanjutkan. Progres dan urutan soal belajar terpisah dari simulasi. Hasil belajar tidak masuk grafik nilai. Jalankan `node bank/test-ps-belajar.cjs` untuk menguji mode ini.
+**Mode belajar Psikotes** tersedia di [menu belajar](https://aliefiandra18.github.io/simulasi-cat-bea-cukai/psikotes.html?mode=belajar). Pilih tingkat, lalu pilih 50 soal campuran atau 20 soal dari satu bagian. Setiap bagian memiliki 200 soal untuk 10 sesi belajar per putaran. Tanpa timer, jawaban pertama terkunci dan langsung membuka kunci serta cara menjawab atau bahan refleksi kepribadian. Buka kembali bagian yang sama untuk melanjutkan. Progres dan urutan soal belajar terpisah dari simulasi. Hasil belajar tidak masuk grafik nilai. Jalankan `node bank/test-ps-belajar.cjs` untuk menguji mode ini.
 
-**Psikotes bertimer** menyediakan tiga pilihan. Klik **Mulai simulasi** atau nama bagian, pilih durasi, lalu klik **Mulai**. Sedang dipilih secara bawaan. Waktu berlaku untuk seluruh paket.
+**Psikotes bertimer** menyediakan tiga durasi. Klik **Mulai simulasi** atau nama bagian, pilih tingkat kesulitan dan durasi, lalu klik **Mulai**. Untuk kepribadian saja, cukup pilih durasi. Waktu berlaku untuk seluruh paket.
 
 | Pilihan | Simulasi lengkap | Per bagian | Rata-rata per soal |
 | --- | --- | --- | --- |
@@ -93,13 +101,13 @@ Alamat standar proyek mengikuti pola `https://USERNAME.github.io/simulasi-cat-be
 | Sedang | 50 soal · 30 menit | 20 soal · 12 menit | 36 detik |
 | Lama | 100 soal · 75 menit | 40 soal · 30 menit | 45 detik |
 
-**Ulangi latihan** memakai durasi yang sama untuk sesi baru. Gunakan **Pilih latihan** untuk mengganti durasi. Sesi dan nilai lama tetap menggunakan jumlah soal dan batas waktu asalnya.
+**Ulangi latihan** membuka pilihan tingkat dan durasi dengan pengaturan sesi sebelumnya. Sesi dan nilai lama tetap menggunakan jumlah soal dan batas waktu asalnya.
 
 Rotasi psikotes dimulai saat latihan baru dibuat. Muat ulang melanjutkan sesi aktif, termasuk sesi yang dimulai sebelum pembaruan. Berganti durasi tetap melanjutkan putaran yang sama. Setelah seluruh soal terpakai, aplikasi mengacak ulang bank. Jika sesi melintasi dua putaran, sisa soal lama diambil lebih dahulu. Penghapusan data browser atau pindah perangkat memulai putaran tersendiri.
 
-Saat berpindah dari bank 500 soal ke 1.000 soal, aplikasi mempertahankan soal yang sudah dibagikan dalam putaran aktif. Sisa soal diacak bersama soal baru. Setiap bagian memuat 100 soal lama dan 100 soal baru. Beberapa soal memakai pola serupa dengan data berbeda. Simulasi lengkap memuat 80% soal objektif dengan pembahasan dan 20% pernyataan refleksi tanpa kunci benar atau salah.
+Beberapa soal memakai pola serupa dengan data berbeda. Simulasi lengkap memuat 80% soal objektif dengan pembahasan dan 20% pernyataan refleksi tanpa kunci benar atau salah.
 
-Bank tingkat sedang dibuat di `bank/sedang.js` menggunakan materi dari `latihan-psikotes.js` dan sebagian soal di `bank/hots.js`. Berkas `bank/figural.js` tetap dipakai untuk membaca paket HOTS lama. Pertahankan urutan generator, seed, dan opsi untuk sesi intensif yang tersimpan. Gunakan versi baru jika mengubah hasil generator. Uji dengan `node bank/test-sedang.cjs`, `node bank/test-hots.cjs`, `node bank/test-ps-belajar.cjs` dan `node bank/test-intensif.cjs`.
+`bank/tingkat.js` mengatur pilihan tingkat. Bank Mudah ada di `bank/mudah.js`, Sedang di `bank/sedang.js`, dan Sulit di `bank/hots.js` serta `bank/figural.js`. Pertahankan urutan generator, seed, dan opsi agar sesi intensif yang tersimpan bisa dipulihkan. Gunakan versi baru jika mengubah hasil generator. Uji dengan `node bank/test-tingkat.cjs`, `node bank/test-sedang.cjs`, `node bank/test-hots.cjs`, `node bank/test-ps-belajar.cjs` dan `node bank/test-intensif.cjs`.
 
 Untuk mengubah bank lama dan pernyataan kepribadian, edit `bank/build.cjs`, `bank/tambahan.cjs`, atau `bank/lanjutan.cjs`, lalu jalankan perintah berikut dari folder utama dengan Node.js versi modern. Perintah pertama menulis ulang `latihan-psikotes.js`. Perintah kedua menguji rotasi 4.000 sesi dan 720 sesi berganti durasi.
 

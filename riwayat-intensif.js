@@ -40,7 +40,7 @@ const intensiveHistory=(()=>{
  // Laporan versi lama juga melewati jalur ini saat dibuka kembali.
  function record(state,stats){
   if(state.step!==specs.length)return;
-  const r={start:state.start,seed:state.seed,end:state.parts[7].end,parts:stats};
+  const r={difficulty:tingkatPs.of(state)?.id??null,start:state.start,seed:state.seed,end:state.parts[7].end,parts:stats};
   if(!valid(r)){failure();return}
   const key=id(r);
   if(sessions.has(key))return;
@@ -65,10 +65,10 @@ const intensiveHistory=(()=>{
   let path='';
   const points=values.map((v,j)=>{
    if(v!==null)path+=(values[j-1]==null?' M':' L')+x(j)+' '+(100-v);
-   const title='Sesi '+(j+1)+' · '+when(list[j])+' · '+pct(v);
+   const title='Sesi '+list[j].no+' · '+tingkatPs.label(list[j])+' · '+when(list[j])+' · '+pct(v);
    return `<button type="button" class="trendPoint${v===null?' missing':''}" style="left:${x(j)}%;top:${100-(v??0)}%"
     aria-label="${title}, buka rincian" title="${title}" data-session="${j}"><b>${pct(v)}</b></button>
-    <span class="trendIndex" style="left:${x(j)}%">S${j+1}</span>`;
+    <span class="trendIndex" style="left:${x(j)}%">S${list[j].no}</span>`;
   }).join('');
   return summary+`<div class="trendChart"><div class="trendScale">${[100,75,50,25,0].map(v=>`<span style="top:${100-v}%">${v}%</span>`).join('')}</div>
     <div class="trendScroll" tabindex="0" aria-label="Grafik perkembangan dari sesi pertama ke terbaru"><div class="trendPlot" style="min-width:${values.length*76}px">
@@ -78,10 +78,10 @@ const intensiveHistory=(()=>{
  }
  function detail(r,j,i){
   const seconds=Math.ceil((r.end-r.start)/1000);
-  return `<details id="intSession${j}"><summary><span>Sesi ${j+1} <small>${when(r)}</small></span>
+  return `<details id="intSession${j}"><summary><span>Sesi ${r.no} · ${tingkatPs.label(r)} <small>${when(r)}</small></span>
    <strong>${label(i)} ${pct(value(r,i))}</strong></summary>
    <p>${total(r)} dari 195 benar · ${Math.floor(seconds/60)} menit ${seconds%60} detik</p>
-   <div class="tableWrap"><table aria-label="Hasil sesi ${j+1}"><thead><tr><th>Subtes</th><th>Hasil</th><th>Dijawab</th><th>Benar</th><th>Soal/menit</th><th>Ketelitian</th><th>Konsistensi tempo</th></tr></thead>
+   <div class="tableWrap"><table aria-label="Hasil sesi ${r.no}"><thead><tr><th>Subtes</th><th>Hasil</th><th>Dijawab</th><th>Benar</th><th>Soal/menit</th><th>Ketelitian</th><th>Konsistensi tempo</th></tr></thead>
    <tbody>${r.parts.map((p,k)=>`<tr${i===k?' class="highlight"':''}><td>${specs[k].name}</td>
     <td>${pct(p.score)}${k===6?' terisi':k===7?' teliti':''}</td><td>${p.done}${k===7?'':' / '+specs[k].count}</td>
     <td>${p.right??'—'}</td><td>${fmt(p.speed)}</td><td>${pct(p.accuracy)}</td><td>${pct(p.consistency)}</td></tr>`).join('')}</tbody></table></div></details>`;
@@ -89,24 +89,29 @@ const intensiveHistory=(()=>{
  function mount(){
   const root=document.querySelector('#intHistory');
   load();
-  const list=[...sessions.values()].sort((a,b)=>a.end-b.end||a.start-b.start);
+  const all=[...sessions.values()].sort((a,b)=>a.end-b.end||a.start-b.start).map((r,i)=>({...r,no:i+1}));
   root.innerHTML=`<div class="row"><h2>Riwayat simulasi intensif</h2>
-   ${list.length?`<select id="trendPart" aria-label="Pilih grafik perkembangan"><option value="-1">Total objektif</option>
-    ${specs.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('')}</select>`:''}</div>
+   ${all.length?`<div class="psFilters">${tingkatPs.filter('intLevel')}<select id="trendPart" aria-label="Pilih grafik perkembangan"><option value="-1">Total objektif</option>
+    ${specs.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('')}</select></div>`:''}</div>
    <div id="trendBody" aria-live="polite"></div>`;
-  if(!list.length){
+  if(!all.length){
    root.innerHTML+='<p class="muted">Selesaikan satu simulasi untuk melihat grafik perkembangan tiap subtes. Riwayat hanya tersimpan di browser ini.</p>';
    return;
   }
-  const select=document.querySelector('#trendPart');
+  const select=document.querySelector('#trendPart'),level=document.querySelector('#intLevel');
   function draw(i){
+   const list=all.filter(r=>!level.value||level.value==='all'||tingkatPs.of(r)?.id===level.value);
+   if(!list.length){
+    document.querySelector('#trendBody').innerHTML='<p class="muted">Belum ada hasil untuk tingkat ini.</p>';
+    return;
+   }
    document.querySelector('#trendBody').innerHTML=chart(list,i)+
     `<h3>Rincian ${list.length} sesi</h3><p class="muted">Ringkasan tersimpan di browser ini. Pembahasan lengkap tersedia untuk paket terakhir.</p>`+
     list.map((r,j)=>detail(r,j,i)).reverse().join('');
    const scroll=document.querySelector('.trendScroll');
    if(scroll)scroll.scrollLeft=scroll.scrollWidth;
   }
-  select.onchange=()=>draw(Number(select.value));
+  select.onchange=level.onchange=()=>draw(Number(select.value??-1));
   root.onclick=e=>{
    const point=e.target.closest('button[data-session]');
    if(!point)return;

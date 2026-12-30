@@ -1,10 +1,10 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const load=files=>files.map(x=>fs.readFileSync('./'+x+'.js','utf8')).join('\n');
-const bankSedang=vm.runInNewContext(load(['latihan-psikotes','bank/figural','bank/hots','bank/sedang'])+';bankSedang');
+const [bankSedang,tingkatPs]=vm.runInNewContext(load(['latihan-psikotes','bank/figural','bank/hots','bank/sedang','bank/mudah','bank/tingkat'])+';[bankSedang,tingkatPs]');
 const src=load(['riwayat-psikotes','psikotes']);
 const base=src.slice(0,src.indexOf('try{session=JSON.parse'));
 const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),key:i=>[...store.keys()][i],get length(){return store.size}};
-const ctx=()=>{let box={bankSedang,localStorage:storage,window:{addEventListener(){}},document:{querySelector(){return {}},addEventListener(){}}};
+const ctx=()=>{let box={bankSedang,tingkatPs,localStorage:storage,window:{addEventListener(){}},document:{querySelector(){return {}},addEventListener(){}}};
 vm.runInNewContext(base+';this.bank=bankSedang;this.next=(m,s,level)=>{session=s;return build(m,level)}',box);return box};
 let context=ctx();
 const bank=context.bank.flat();assert.equal(new Set(bank.map(q=>q.prompt)).size,1000);

@@ -48,11 +48,12 @@ const intensive=(()=>{
   }
   const hots=bank[3][0].group.startsWith('fig');
   const sedang=bank[3][0].group.startsWith('sedang-');
-  const verbal=q=>hots?q.group.startsWith('baca'):(sedang&&q.group.startsWith('baca'))||/^(logic(10|11|21|22|23|32|35|37|41|46)|plus-2-[56]|lanjut-2-[6789])$/.test(q.group);
+  const mudah=bank[3][0].group.startsWith('mudah-');
+  const verbal=q=>mudah?q.group.startsWith('kata-'):hots?q.group.startsWith('baca'):(sedang&&q.group.startsWith('baca'))||/^(logic(10|11|21|22|23|32|35|37|41|46)|plus-2-[56]|lanjut-2-[6789])$/.test(q.group);
   const words=bank[2].filter(verbal);
   const logical=bank[2].filter(q=>!verbal(q));
   let figures;
-  if(hots||sedang){
+  if(hots||sedang||mudah){
    figures=sample(bank[3],30);
   }else{
   // Pertahankan konsumsi angka acak untuk memulihkan sesi intensif versi awal.
@@ -113,8 +114,16 @@ const intensive=(()=>{
   const goods=shuffle(['Teh','Kopi','Kertas','Kain','Kaca','Sepatu','Beras','Gula','Kakao','Rotan']);
   const cities=shuffle(['Medan','Bitung','Ambon','Batam','Sorong','Padang','Kupang','Palu','Dumai','Kendari']);
   const codes=shuffle([...'ABCDHKLMPT']).map(c=>c+(10+rand(90)));
-  const manifest=codes.map((code,i)=>[code,goods[i],cities[i]]);
+  const manifest=codes.slice(0,mudah?5:10).map((code,i)=>[code,goods[i],cities[i]]);
   const recall=shuffle(manifest.flatMap(([code,item,city],i)=>{
+   if(mudah){
+    const ask=(label,v,k)=>choice(label,v,shuffle(manifest.filter(r=>r[k]!==v)).slice(0,3).map(r=>r[k]),
+     'Baris '+(i+1)+' menunjukkan kode '+code+', muatan '+item+', dan tujuan '+city+'.');
+    return [ask('Apa muatan dengan kode '+code+'?',item,1),
+     ask('Ke mana '+item+' dikirim?',city,2),
+     ask('Apa kode untuk muatan '+item+'?',code,0),
+     ask('Muatan apa yang dikirim ke '+city+'?',item,1)];
+   }
    if(hots){
     const next=manifest[(i+1)%10],prev=manifest[(i+9)%10];
     const neighbor=rand(2)?next:prev;

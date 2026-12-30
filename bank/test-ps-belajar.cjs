@@ -123,7 +123,7 @@ console.log('OK: 18 kombinasi, batal, waktu, pemulihan, penilaian, refleksi, riw
 for(const url of ['','?mode=belajar&bagian=3']){
  const a=boot(url);
  if(!url)a.click('begin',3);
- a.run('delete session.bankVersion;session.answers[0]=1;session.done=false;save()');
+ a.run('delete session.bankVersion;delete session.difficulty;session.answers[0]=1;session.done=false;save()');
  const b=boot(url);
  assert.match(b.run('panel()'),/Ganti ke tingkat sedang/);
  b.click('switch');b.click('cancel');

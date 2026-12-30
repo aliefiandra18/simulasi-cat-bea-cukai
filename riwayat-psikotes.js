@@ -7,7 +7,7 @@ const progressPs = (() => {
   const scored = r => r.total>0;
   const percent = r => 100*r.right/r.total;
   const cache = new Map();
-  let filter='all';
+  let filter='all',difficulty='all';
   let expanded=true;
   function warn(){
     document.querySelector('#warning').textContent='Browser tidak dapat menyimpan atau membaca seluruh riwayat. Hasil sesi ini tetap tersedia selama halaman terbuka.';
@@ -34,7 +34,7 @@ const progressPs = (() => {
   }
   function record(s){
     if(!s?.done || !Array.isArray(s.items) || !Array.isArray(s.answers))return;
-    const r={start:s.startTime,end:s.end,mode:s.mode,total:0,right:0,wrong:0,reflections:0,filled:0,timeout:!!s.timeout};
+    const r={difficulty:s.mode===4?null:tingkatPs.of(s)?.id??null,start:s.startTime,end:s.end,mode:s.mode,total:0,right:0,wrong:0,reflections:0,filled:0,timeout:!!s.timeout};
     s.items.forEach((q,i)=>{
       const answer=s.answers[i];
       if(q.key===null){
@@ -81,13 +81,13 @@ const progressPs = (() => {
     if(r.mode===-1||count===5)return count+' soal';
     const level=presets.findIndex(p=>(r.mode===-2?p.full:p.part)===count);
     const {name,minutes}=formatFor(r.mode,level);
-    return name+' · '+count+' soal · '+minutes+' menit';
+    return 'Durasi '+name+' · '+count+' soal · '+minutes+' menit';
   }
   function row(r){
     const mark=scored(r)?'<b>'+fmt(percent(r))+'%</b>':'—';
     const answered=r.right+r.wrong+r.filled;
     const type=r.timeout?'Waktu habis':answered<r.total+r.reflections?'Diakhiri lebih awal':'Selesai';
-    return `<tr><td>${r.no}</td><td>${modes.get(r.mode)}<small>${packageLabel(r)}</small><small>${date.format(r.end)} WIB</small></td><td>${mark}</td>
+    return `<tr><td>${r.no}</td><td>${modes.get(r.mode)}<small>${tingkatPs.label(r)} · ${packageLabel(r)}</small><small>${date.format(r.end)} WIB</small></td><td>${mark}</td>
       <td>${r.total?r.right+' / '+r.total:'—'}</td><td>${r.total?r.wrong:'—'}</td><td>${r.total?r.total-r.right-r.wrong:'—'}</td>
       <td>${r.reflections?r.filled+' / '+r.reflections:'—'}</td><td>${clock(r.end-r.start)}<small>${type}</small></td></tr>`;
   }
@@ -98,14 +98,19 @@ const progressPs = (() => {
       return;
     }
     target.innerHTML=`<div class="ppHead"><h2>Perkembangan Psikotes</h2>
-      <select aria-label="Filter jenis latihan"><option value="all">Semua latihan</option>
-      ${[...modes].filter(([id])=>id!==-1||all.some(r=>r.mode===-1)).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></div>
+      <div class="psFilters">${tingkatPs.filter('dailyLevel')}<select id="dailyMode" aria-label="Filter jenis latihan"><option value="all">Semua latihan</option>
+      ${[...modes].filter(([id])=>id!==-1||all.some(r=>r.mode===-1)).map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></div></div>
       <div class="ppData"></div>`;
-    const select=target.querySelector('select'),body=target.querySelector('.ppData');
+    const select=target.querySelector('#dailyMode'),level=target.querySelector('#dailyLevel'),body=target.querySelector('.ppData');
     select.value=filter;
+    level.value=difficulty;
     function update(){
       filter=select.value;
-      const list=all.filter(r=>filter==='all'||r.mode===Number(filter));
+      if(filter==='4')level.value='all';
+      level.disabled=filter==='4';
+      difficulty=level.value;
+      const list=all.filter(r=>(filter==='all'||r.mode===Number(filter))&&
+        (difficulty==='all'||tingkatPs.of(r)?.id===difficulty));
       body.innerHTML=chart(list)+(list.length?`
         <details ${expanded?'open':''}><summary>Riwayat hasil (${list.length})</summary>
         <p class="muted">Terbaru di atas · Kolom benar, salah, dan kosong hanya mencakup soal objektif. Refleksi menunjukkan jumlah pernyataan yang diisi.</p>
@@ -116,14 +121,14 @@ const progressPs = (() => {
       const scroll=body.querySelector('.ppScroller');
       if(scroll)scroll.scrollLeft=scroll.scrollWidth;
     }
-    select.onchange=update;
+    select.onchange=level.onchange=update;
     update();
   }
   function mount(){
     const target=document.querySelector('#psProgress');
     if(target)render(target);
   }
-  function reset(){filter='all';expanded=true;load();}
+  function reset(){filter='all';difficulty='all';expanded=true;load();}
   load();
   window.addEventListener('storage',event=>{
     if(event.key?.startsWith(prefix)){load();mount();}
