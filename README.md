@@ -52,7 +52,7 @@ Alamat standar proyek mengikuti pola `https://USERNAME.github.io/simulasi-cat-be
 
 ## Pengembangan dan pengujian
 
-**Mode belajar Psikotes** tersedia di [menu belajar](https://aliefiandra18.github.io/simulasi-cat-bea-cukai/psikotes.html?mode=belajar). Pilih 50 soal campuran atau 5 soal dari satu bagian. Tanpa timer, jawaban pertama terkunci dan langsung membuka kunci serta cara menjawab atau bahan refleksi kepribadian. Buka kembali bagian yang sama untuk melanjutkan. Progres dan urutan soal belajar terpisah dari simulasi. Hasil belajar tidak masuk grafik nilai. Jalankan `node bank/test-ps-belajar.cjs` untuk menguji mode ini.
+**Mode belajar Psikotes** tersedia di [menu belajar](https://aliefiandra18.github.io/simulasi-cat-bea-cukai/psikotes.html?mode=belajar). Pilih 50 soal campuran atau 20 soal dari satu bagian. Setiap bagian memiliki 200 soal untuk 10 sesi belajar per putaran. Rotasi per bagian dimulai ulang pada pembaruan ini. Sesi lima soal yang belum selesai mendapat 15 soal tambahan. Tanpa timer, jawaban pertama terkunci dan langsung membuka kunci serta cara menjawab atau bahan refleksi kepribadian. Buka kembali bagian yang sama untuk melanjutkan. Progres dan urutan soal belajar terpisah dari simulasi. Hasil belajar tidak masuk grafik nilai. Jalankan `node bank/test-ps-belajar.cjs` untuk menguji mode ini.
 
 Rotasi psikotes dimulai saat latihan baru dibuat. Muat ulang melanjutkan sesi aktif, termasuk sesi yang dimulai sebelum pembaruan. Setelah 20 sesi lengkap, aplikasi mengacak ulang bank. Penghapusan data browser atau pindah perangkat memulai putaran tersendiri.
 

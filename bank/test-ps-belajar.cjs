@@ -24,7 +24,7 @@ for(const mode of ['semua',0,1,2,3,4]){
  assert.equal(run('session.deadline'),null);
  assert.doesNotMatch(run('tools.innerHTML'),/timer/);
  const items=run('session.items');
- assert.equal(items.length,mode==='semua'?50:5);
+ assert.equal(items.length,mode==='semua'?50:20);
  items.forEach((q,i)=>{
   assert(mode==='semua'||q.topic===mode);
   click('jump',i);
@@ -44,4 +44,29 @@ for(const mode of ['semua',0,1,2,3,4]){
  assert(run('session.items').every(q=>!items.some(old=>old.prompt===q.prompt)));
 }
 assert.deepEqual([...data].filter(([k])=>!k.startsWith('ruangCAT.psikotes.belajar.')),timed);
-console.log('OK: 75 soal, enam paket tanpa timer, kunci, refleksi, progres, ulang dan isolasi simulasi.');
+console.log('OK: 150 soal, enam paket tanpa timer, kunci, refleksi, progres, ulang dan isolasi simulasi.');
+for(let t=0;t<5;t++){
+ const url=home+'&bagian='+t;
+ const old=boot(url).run('session');
+ old.items=old.items.slice(0,5);
+ old.answers=[null,2,null,null,null];
+ old.index=1;
+ data.set('ruangCAT.psikotes.belajar.'+t,JSON.stringify(old));
+ const {run,click}=boot(url);
+ assert.equal(run('session.index'),1);
+ assert.equal(run('session.answers[1]'),2);
+ assert.equal(run('JSON.stringify(session.items.slice(0,5))'),JSON.stringify(old.items));
+ const seen=new Set();
+ for(let i=0;i<10;i++){
+  const items=run('session.items');
+  assert.equal(items.length,20);
+  for(const q of items){
+   assert.equal(q.topic,t);
+   assert(!seen.has(q.prompt));
+   seen.add(q.prompt);
+  }
+  click('finish');click('restart');
+ }
+ assert.equal(seen.size,200);
+}
+console.log('OK: migrasi 5 ke 20 soal dan 10 sesi unik per bagian.');

@@ -23,7 +23,8 @@ const choosing=study&&studyMode===null;
 const studyKey=m=>'ruangCAT.psikotes.belajar.'+m;
 const studyHome='<a class="psBack" href="psikotes.html?mode=belajar">Pilih bagian</a>';
 const fullKey=study?'ruangCAT.psikotes.belajar.lengkap':'ruangCAT.psikotes.lengkap.v2';
-const shortKey=study?'ruangCAT.psikotes.belajar.bagian':'ruangCAT.psikotes.singkat.v2';
+const sectionSizeFor=full=>full?10:study?20:5;
+const shortKey=study?'ruangCAT.psikotes.belajar.bagian20':'ruangCAT.psikotes.singkat.v2';
 function loadDecks(full){
   const empty=()=>bankPs.map(()=>({deck:[],cursor:0}));
   try{
@@ -34,7 +35,7 @@ function loadDecks(full){
       const size=r?.deck?.length===100?100:bankPs[t].length;
       return r && Array.isArray(r.deck) && (r.deck.length===size||!r.deck.length) &&
         new Set(r.deck).size===r.deck.length && r.deck.every(i=>Number.isInteger(i)&&i>=0&&i<size) &&
-        Number.isInteger(r.cursor)&&r.cursor>=0&&r.cursor<=r.deck.length&&r.cursor%(full?10:5)===0 &&
+        Number.isInteger(r.cursor)&&r.cursor>=0&&r.cursor<=r.deck.length&&r.cursor%sectionSizeFor(full)===0 &&
         (!full || r.cursor===data[0].cursor);
     });
     return valid?data:empty();
@@ -53,8 +54,8 @@ function newDeck(pool,size,avoid){
     for(const id of shuffle(ids))batches[pos++%batches.length].push(id);
   }
   const group=id=>pool[id].group;
-  // Saat berganti putaran, jauhkan sepuluh soal terakhir dari sepuluh soal pertama.
-  const front=10/size;
+  // Saat berganti putaran, hindari soal dari sesi terakhir.
+  const front=Math.ceil(10/size);
   for(const batch of batches.slice(0,front)){
     for(const [i,id] of batch.entries()){
       if(!avoid.has(id))continue;
@@ -69,6 +70,27 @@ function newDeck(pool,size,avoid){
   }
   return shuffle(batches.slice(0,front)).concat(shuffle(batches.slice(front))).flatMap(shuffle);
 }
+// Pertahankan urutan, opsi, dan jawaban lima soal lama pada sesi aktif.
+function expandStudy(){
+  const pool=bankPs[studyMode],size=sectionSizeFor(false);
+  const rotation=loadDecks(false);
+  const prefix=session.items.map(q=>pool.findIndex(p=>p.prompt===q.prompt));
+  if(prefix.includes(-1))return;
+  const groups=new Set(prefix.map(id=>pool[id].group));
+  const deck=newDeck(pool,size,new Set(prefix));
+  const extra=deck.slice(0,size).filter(id=>!groups.has(pool[id].group)).slice(0,size-prefix.length);
+  const first=[...prefix,...extra];
+  rotation[studyMode]={deck:first.concat(deck.filter(id=>!first.includes(id))),cursor:first.length};
+  session.items.push(...extra.map(id=>makeItem(pool[id])));
+  session.answers.push(...extra.map(()=>null));
+  try{localStorage.setItem(shortKey,JSON.stringify(rotation));}catch{warning();}
+  save();
+}
+function makeItem(q){
+  if(q.key===null)return {...q,options:[...q.options]};
+  const options=shuffle(q.options);
+  return {...q,options,key:options.indexOf(q.options[q.key])};
+}
 function draw(topic,size,state){
   const pool=bankPs[topic];
   if(state.deck.length===100&&pool.length===200){
@@ -80,7 +102,7 @@ function draw(topic,size,state){
     state.deck=prefix.concat(order.map(i=>rest[i]));
   }
   if(state.cursor===state.deck.length){
-    const avoid=new Set(state.deck.slice(-10));
+    const avoid=new Set(state.deck.slice(-Math.max(10,size)));
     const last=new Set((session?.items??[]).filter(q=>q.topic===topic).map(q=>q.prompt));
     pool.forEach((q,id)=>{if(last.has(q.prompt))avoid.add(id);});
     state.deck=newDeck(pool,size,avoid);
@@ -88,17 +110,12 @@ function draw(topic,size,state){
   }
   const ids=state.deck.slice(state.cursor,state.cursor+size);
   state.cursor+=size;
-  return ids.map(id=>{
-    const q=pool[id];
-    if(q.key===null)return {...q,options:[...q.options]};
-    const options=shuffle(q.options);
-    return {...q,options,key:options.indexOf(q.options[q.key])};
-  });
+  return ids.map(id=>makeItem(pool[id]));
 }
 function build(selected){
   const full=selected===-2;
   const rotation=loadDecks(full);
-  const items=(selected<0?[0,1,2,3,4]:[selected]).flatMap(topic=>draw(topic,full?10:5,rotation[topic]));
+  const items=(selected<0?[0,1,2,3,4]:[selected]).flatMap(topic=>draw(topic,sectionSizeFor(full),rotation[topic]));
   try{localStorage.setItem(full?fullKey:shortKey,JSON.stringify(rotation));}catch{warning();}
   return items;
 }
@@ -120,7 +137,7 @@ function studyMenu(){
   function card(mode,name){
     let saved;
     try{saved=JSON.parse(localStorage.getItem(studyKey(mode)))}catch{warning()}
-    const count=mode===-2?50:5;
+    const count=saved?.done?saved.items.length:mode===-2?50:sectionSizeFor(false);
     const answered=saved?.answers.filter(a=>a!==null).length||0;
     const label=saved?.done?'Lihat hasil':saved?'Lanjutkan':'Mulai';
     return `<a class="koranLink" href="psikotes.html?mode=belajar&amp;bagian=${mode===-2?'semua':mode}">${name}<span class="muted">${label} · ${saved?answered+' dari '+count+' dijawab':count+' soal'}</span></a>`;
@@ -218,7 +235,7 @@ function navigation(){
     return `<button class="num ${color} ${i===index?'current':''}" aria-label="Soal ${i+1}, ${state}" data-action="jump" data-index="${i}">${i+1}</button>`;
   }).join('');
   const currentTopic=items[index].topic;
-  const topicNav=items.length>10?`<div class="psJump">${topics.map(([name],t)=>{
+  const topicNav=session.mode<0?`<div class="psJump">${topics.map(([name],t)=>{
     const first=items.findIndex(q=>q.topic===t);
     if(first<0)return '';
     const section=items.filter(q=>q.topic===t);
@@ -315,7 +332,10 @@ try{session=JSON.parse(localStorage.getItem(storageKey));}catch{warning();}
 if(study){
   document.title='Mode belajar • Psikotes';
   if(choosing)studyMenu();
-  else if(session?.items?.length)render();
+  else if(session?.items?.length){
+    if(studyMode>=0&&!session.done&&session.items.length===5)expandStudy();
+    render();
+  }
   else start(studyMode);
 }else{
   if(session?.done)progressPs.record(session);
