@@ -102,3 +102,8 @@ footer{margin-top:20px}
  .psDuration{padding:10px;gap:8px;font-size:.91rem}
  .psStart span{font-size:.78rem}
 }
+.intensiveEntry{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;margin-top:18px;gap:14px;border:1px solid #9ecfc4;background:#e2f4ee;border-radius:16px;color:#114c46;text-decoration:none}
+.intensiveEntry:hover{border-color:var(--green)}
+.intensiveEntry strong{display:block;font-size:1.14rem}
+.intensiveEntry small{font-size:.9rem;font-weight:450}
+.intensiveEntry b{white-space:nowrap}

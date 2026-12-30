@@ -182,6 +182,7 @@ function menu(){
     <div class="psStart"><button class="gold" data-action="choose" data-index="-2">Mulai simulasi</button>
     <a class="psLearn" href="psikotes.html?mode=belajar">Mode belajar</a>
     <span>25–100 soal · 10–75 menit</span><span>Tanpa timer</span></div></div></section>
+    <a class="intensiveEntry" href="intensif.html"><span><strong>Simulasi Intensif</strong><small>8 subtes · 135 menit · 295 soal + Tes Koran</small></span><b>Buka →</b></a>
     <section class="psSections"><div class="row" style="flex-wrap:wrap"><h2>Latihan per bagian</h2><a href="#psProgress">Grafik dan riwayat</a></div>
     <p class="muted">Pilih bagian, lalu pilih durasi · 10–40 soal dalam 4–30 menit</p>
     <div class="psRotation"><strong>${bankSize.toLocaleString('id-ID')} soal</strong><span>Simulasi lengkap masih memiliki ${remaining*topics.length} soal di putaran ini. Ganti durasi kapan saja sebelum mulai. Latihan per bagian memakai urutan terpisah, masing-masing ${sectionSize} soal per putaran.</span></div>

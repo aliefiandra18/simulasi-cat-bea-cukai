@@ -10,6 +10,7 @@ Aplikasi web untuk berlatih SKB CAT, psikotes, dan Tes Koran secara mandiri. Mat
 | --- | --- | --- |
 | SKB CAT · Mode belajar | 20 soal per topik atau 100 soal campuran, pembahasan langsung A–D | Tanpa timer |
 | SKB CAT · Simulasi | 100 soal dari bank 1.200 soal, mencakup 10 topik | 90 menit |
+| Simulasi Intensif | 295 soal dan Tes Koran | 135 menit |
 | Psikotes | 25–100 soal lengkap atau 10–40 soal per bagian | 10–75 atau 4–30 menit |
 | Tes Koran | Penjumlahan dua angka acak dengan jawaban 0 untuk genap dan 1 untuk ganjil | 1, 3, 5, 10, atau 15 menit |
 
@@ -18,6 +19,28 @@ Aplikasi web untuk berlatih SKB CAT, psikotes, dan Tes Koran secara mandiri. Mat
 - **Tes Koran** menghitung kecepatan dan ketelitian serta menampilkan grafik konsistensi. Untuk sesi 10 dan 15 menit, satu interval berlangsung satu menit.
 
 Ketiga modul menyimpan riwayat di browser. Gunakan alamat situs, perangkat, dan profil browser yang sama untuk melanjutkan latihan. Timer tetap berjalan ketika halaman ditutup.
+
+## Simulasi Intensif
+
+Buka [Simulasi Intensif](https://aliefiandra18.github.io/simulasi-cat-bea-cukai/intensif.html) dari menu Psikotes. Gunakan satu tab. Timer dimulai saat menekan **Mulai simulasi** pada halaman intensif.
+
+| Urutan | Subtes | Soal | Menit |
+| --- | --- | ---: | ---: |
+| 1 | Ketelitian dan konsentrasi | 60 | 10 |
+| 2 | Penalaran numerik | 30 | 20 |
+| 3 | Verbal dan analogi | 30 | 15 |
+| 4 | Logika analitis | 25 | 20 |
+| 5 | Figural dan spasial dengan gambar SVG | 30 | 20 |
+| 6 | Memori dan daya ingat | 20 | 10 |
+| 7 | Kepribadian | 100 | 25 |
+| 8 | Tes Koran | Acak | 15 |
+
+- Timer tiap subtes berjalan terus sekalipun tab ditutup. Saat waktu habis, bagian berikutnya langsung dimulai. **Kunci dan lanjut** mengakhiri subtes lebih awal tanpa memindahkan sisa waktu. Kamu hanya bisa berpindah soal dalam bagian aktif.
+- Tabel memori tampil maksimal dua menit dari total sepuluh menit. Jika kamu menutup tabel lebih awal, sisa waktu tersedia untuk menjawab. Pada Tes Koran, tekan 1 jika jumlah dua digit ganjil dan 0 jika genap.
+- Grafik enam bagian objektif memakai jumlah benar dibagi seluruh soal bagian tersebut. Total maksimal 195 jawaban benar. Kepribadian hanya menunjukkan keterisian. Tes Koran menampilkan ketelitian dan jumlah jawaban per menit.
+- Tempo dihitung dari jumlah soal dijawab per menit. Ketelitian dihitung dari proporsi jawaban benar di antara yang dijawab. Konsistensi membandingkan tempo antarinterval dengan koefisien variasi. Ini indikator latihan, bukan penilaian psikologis resmi.
+- Progres dan laporan intensif terakhir disimpan di browser secara terpisah dari latihan harian. Memulai paket baru menggantikan laporan intensif terakhir. Materi dapat berulang antarpercobaan.
+- Kode halaman berada di `intensif.html`, `intensif.css`, dan `intensif.js`. Generator, timer, dan penilaian ada di `bank/intensif.js`. Jalankan `node bank/test-intensif.cjs` dari direktori utama untuk menguji paket dan perpindahan subtes.
 
 ## Menjalankan di Windows
 
