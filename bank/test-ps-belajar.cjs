@@ -119,3 +119,18 @@ for(const mode of [-2,0,1,2,3,4]){
  }
 }
 console.log('OK: 18 kombinasi, batal, waktu, pemulihan, penilaian, refleksi, riwayat dan pengulangan.');
+
+for(const url of ['','?mode=belajar&bagian=3']){
+ const a=boot(url);
+ if(!url)a.click('begin',3);
+ a.run('delete session.bankVersion;session.answers[0]=1;session.done=false;save()');
+ const b=boot(url);
+ assert.match(b.run('panel()'),/Ganti ke tingkat sedang/);
+ b.click('switch');b.click('cancel');
+ assert.equal(b.run('session.answers[0]'),1);
+ b.click('switch');b.click('restart');
+ assert.equal(b.run('session.bankVersion'),3);
+ assert(b.run("session.items.every(q=>q.group.startsWith('sedang-'))"));
+ assert.equal(b.run('session.answers[0]'),null);
+ assert.doesNotMatch(b.run('panel()'),/Ganti ke tingkat sedang/);
+}

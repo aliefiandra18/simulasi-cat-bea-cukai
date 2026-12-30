@@ -27,7 +27,7 @@
   dialog.close();
   state=s;
   if(!state){landing();return}
-  pack=generate(state.seed,state.bankVersion===2?bankHots:bankPs);
+  pack=generate(state.seed,state.bankVersion===3?bankSedang:state.bankVersion===2?bankHots:bankPs);
   if(catchUp(state,Date.now()))save();
   render();
  }
@@ -42,14 +42,14 @@
   tools.innerHTML=link;
   view.innerHTML=`<section class="hero"><img src="pelabuhan.svg" alt=""><div class="heroText">
    <div class="kicker">PSIKOTES · LATIHAN MANDIRI</div><h1>Simulasi<br>Intensif</h1>
-   <p>8 subtes · 135 menit · HOTS<br>295 soal dan Tes Koran</p>
+   <p>8 subtes · 135 menit · Tingkat sedang<br>295 soal dan Tes Koran</p>
    <div class="intActions">${btn('start','Mulai simulasi','gold')}${historyLink}</div></div></section>
    <section class="brief"><div class="panel"><h2>Urutan subtes</h2>
    ${specs.map((s,i)=>`<div class="schedule"><b>${i+1}</b><span>${s.name}<small>${s.count?s.count+' soal':'Angka acak'}</small></span><strong>${s.minutes} menit</strong></div>`).join('')}</div>
    <div class="panel"><h2>Sebelum mulai</h2><ul>
    <li>Setiap subtes punya timer sendiri. Saat waktu habis, subtes berikutnya langsung dimulai tanpa jeda. Waktu terus berjalan meskipun tab ditutup.</li>
    <li>Kamu boleh berpindah soal di subtes aktif. Setelah dikunci, jawaban tidak bisa diubah dan sisa waktu tidak dibawa ke subtes berikutnya.</li>
-   <li>Memori dimulai dengan 2 menit menghafal isi dan urutan baris tabel dan dilanjutkan 8 menit menjawab tanpa melihat tabel.</li>
+   <li>Memori dimulai dengan 2 menit menghafal isi tabel dan dilanjutkan 8 menit menjawab tanpa melihat tabel.</li>
    <li>Untuk Tes Koran, tekan <b>1</b> jika jumlah kedua angka ganjil dan <b>0</b> jika genap.</li>
    <li>Gunakan satu tab. Riwayat intensif tersimpan di browser ini, terpisah dari latihan harian.</li></ul>
    <p class="muted">Paket latihan mandiri. Susunan, durasi, dan skor bukan ketentuan resmi seleksi CPNS.</p></div></section>${historyPanel}`;
@@ -67,11 +67,12 @@
   const i=state.step,s=specs[i],p=state.parts[i];
   memoryScreen=memorizing(state,Date.now());
   tools.innerHTML=`<span id="timer" role="timer" aria-label="Sisa waktu subtes"></span>${memoryScreen?'':btn('ask',i===7?'Selesai':'Lanjut subtes')}`;
-  const header=`<section class="phase"><div class="row"><strong>Subtes ${i+1} dari 8</strong><span>${s.minutes} menit</span></div><h2>${s.name}</h2>
+  const change=state.bankVersion===2?`<div class="psSwitch">Paket HOTS masih aktif.${btn('switch','Ganti ke tingkat sedang')}</div>`:'';
+  const header=`${change}<section class="phase"><div class="row"><strong>Subtes ${i+1} dari 8</strong><span>${s.minutes} menit</span></div><h2>${s.name}</h2>
     <div class="track">${specs.map((x,k)=>`<span class="${k<i?'locked':k===i?'active':''}"></span>`).join('')}</div></section>`;
   if(memoryScreen){
    view.innerHTML=header+`<section class="panel memory"><h2>Hafalkan tabel · <span id="recall"></span></h2>
-    <p>Tabel akan tertutup otomatis. Ingat urutan baris serta hubungan antara kode, muatan, dan kota tujuan. Waktu menghafal termasuk dalam 10 menit subtes ini.</p>${table()}
+    <p>Tabel akan tertutup otomatis. Ingat ${state.bankVersion===2?'urutan baris serta ':''}hubungan antara kode, muatan, dan kota tujuan. Waktu menghafal termasuk dalam 10 menit subtes ini.</p>${table()}
     ${btn('hide','Saya siap menjawab','primary')}</section>`;
   }else if(i===7){
    view.innerHTML=header+`<section class="panel paper"><p>Jumlahkan kedua angka. Tekan 1 untuk ganjil atau 0 untuk genap.</p>
@@ -191,10 +192,16 @@
   if(action==='cancel'){dialog.close();return}
   if(action==='again'&&state?.step===8){confirm('Mulai paket baru?','Saat simulasi baru dimulai, pembahasan paket sebelumnya akan diganti. Riwayat nilai dan grafik tetap tersimpan di browser ini.','reset','Paket baru');return}
   if(action==='reset'&&state?.step===8){dialog.close();landing();window.scrollTo(0,0);return}
-  if(action==='start'&&(!state||state.step===8)){
+  const previous=state?.bankVersion===2&&state.step<8;
+  if(action==='switch'&&previous){
+   confirm('Mulai ulang dengan soal tingkat sedang?','Paket baru dimulai dari subtes pertama dengan timer baru. Jawaban sesi aktif akan diganti dan tidak masuk riwayat. Riwayat yang sudah tersimpan tetap ada.','replace','Mulai ulang');
+   return;
+  }
+  if((action==='start'&&(!state||state.step===8))||(action==='replace'&&previous)){
+   dialog.close();
    state=create(Date.now(),Math.floor(Math.random()*4294967296));
-   state.bankVersion=2;
-   pack=generate(state.seed,bankHots);
+   state.bankVersion=3;
+   pack=generate(state.seed,bankSedang);
    save();render();window.scrollTo(0,0);return;
   }
   if(!state||state.step>=8)return;

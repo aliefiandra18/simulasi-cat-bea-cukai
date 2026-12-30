@@ -1,8 +1,8 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=file=>fs.readFileSync(file,'utf8');
-const bank=['latihan-psikotes.js','bank/figural.js','bank/hots.js','bank/intensif.js'].map(source).join('\n');
-const [engine,questions]=vm.runInNewContext(bank+';[intensive,bankHots]');
+const bank=['latihan-psikotes.js','bank/figural.js','bank/hots.js','bank/sedang.js','bank/intensif.js'].map(source).join('\n');
+const [engine,questions]=vm.runInNewContext(bank+';[intensive,bankSedang]');
 const {specs,generate,create,catchUp,lock,answer,deadline,summarize}=engine;
 assert.equal(specs.reduce((sum,s)=>sum+s.minutes,0),135);
 const sizes=[60,30,30,25,30,20,100,0];
@@ -165,3 +165,20 @@ app=boot();
 assert.match(graph(),/Rincian 3 sesi/);
 assert.match(app.view(),/Prioritas latihan/);
 console.log('OK: 100 paket, 8 timer, pemulihan sesi, penilaian, riwayat, migrasi, grafik 8 subtes, rincian, data rusak dan kuota.');
+
+// Sesi HOTS hanya diganti setelah pengguna menyetujui penggantian.
+const older=create(now,9123);
+older.bankVersion=2;
+older.parts[0].answers[0]=1;
+data.set('ruangCAT.intensif.v1',JSON.stringify(older));
+app=boot();
+assert.match(app.view(),/Ganti ke tingkat sedang/);
+app.click('switch');app.click('cancel');
+assert.deepEqual(saved(),JSON.parse(JSON.stringify(older)));
+const oldKeys=historyKeys();
+app.click('switch');app.click('replace');
+assert.equal(saved().bankVersion,3);
+assert.equal(saved().step,0);
+assert.equal(saved().parts[0].answers[0],null);
+assert.deepEqual(historyKeys(),oldKeys);
+assert.doesNotMatch(app.view(),/Ganti ke tingkat sedang/);

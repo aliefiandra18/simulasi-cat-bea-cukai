@@ -3,10 +3,10 @@ const intensive=(()=>{
  const specs=[
   ['Ketelitian dan konsentrasi',60,10,'Bandingkan kode per kelompok. Periksa nol di depan, huruf kapital, dan posisi digit.',0],
   ['Penalaran numerik',30,20,'Tulis satuan dan cari nilai satu bagian sebelum menghitung rasio, persen, atau laju.',1],
-  ['Verbal dan analogi',30,15,'Pisahkan fakta dari asumsi. Cari satu contoh yang membantah klaim dan uji apakah hubungan bisa dibalik.',2],
+  ['Verbal dan analogi',30,15,'Sebutkan hubungan antara dua kata dengan kalimat pendek. Coba gunakan kalimat yang sama untuk setiap pilihan.',2],
   ['Logika analitis',25,20,'Susun urutan dalam tabel. Bedakan syarat yang perlu dan syarat yang cukup.',2],
-  ['Figural dan spasial',30,20,'Uji aturan orientasi dan tumpang tindih pada dua baris contoh. Untuk kubus, periksa urutan tiga sisi di satu sudut.',3],
-  ['Memori dan daya ingat',20,10,'Hafalkan urutan baris dan pasangan kode, muatan, serta tujuan. Latih mengingat tetangga tiap baris tanpa melihat tabel.',null],
+  ['Figural dan spasial',30,20,'Ikuti satu tanda dari gambar pertama ke gambar berikutnya. Gunakan tanda kedua untuk memeriksa arah gerak.',3],
+  ['Memori dan daya ingat',20,10,'Pasangkan kode dengan muatan, lalu muatan dengan kota tujuan. Tutup tabel dan coba ingat tiap pasangan.',null],
   ['Kepribadian',100,25,'Gunakan pengalaman nyata saat menilai kebiasaan kerja. Tidak ada jawaban ideal atau skor kepribadian.',4],
   ['Tes Koran',null,15,'Latih penjumlahan pasangan digit. Gunakan angka satuan untuk menentukan ganjil atau genap.',null]
  ].map(([name,count,minutes,tip,link])=>({name,count,minutes,tip,link,ms:minutes*60000}));
@@ -47,11 +47,12 @@ const intensive=(()=>{
    return shuffle(out);
   }
   const hots=bank[3][0].group.startsWith('fig');
-  const verbal=q=>hots?q.group.startsWith('baca'):/^(logic(10|11|21|22|23|32|35|37|41|46)|plus-2-[56]|lanjut-2-[6789])$/.test(q.group);
+  const sedang=bank[3][0].group.startsWith('sedang-');
+  const verbal=q=>hots?q.group.startsWith('baca'):(sedang&&q.group.startsWith('baca'))||/^(logic(10|11|21|22|23|32|35|37|41|46)|plus-2-[56]|lanjut-2-[6789])$/.test(q.group);
   const words=bank[2].filter(verbal);
   const logical=bank[2].filter(q=>!verbal(q));
   let figures;
-  if(hots){
+  if(hots||sedang){
    figures=sample(bank[3],30);
   }else{
   // Pertahankan konsumsi angka acak untuk memulihkan sesi intensif versi awal.

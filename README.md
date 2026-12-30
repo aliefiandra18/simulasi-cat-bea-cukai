@@ -20,11 +20,11 @@ Aplikasi web untuk berlatih SKB CAT, psikotes, dan Tes Koran secara mandiri. Mat
 
 Ketiga modul menyimpan riwayat di browser. Gunakan alamat situs, perangkat, dan profil browser yang sama untuk melanjutkan latihan. Timer tetap berjalan ketika halaman ditutup.
 
-## Psikotes HOTS
+## Psikotes tingkat sedang
 
-Paket baru di mode belajar, latihan bertimer, dan Simulasi Intensif memakai soal penalaran bertahap. Ada 200 soal ketelitian dengan syarat gabungan, 200 kasus numerik, 200 soal verbal dan logika, serta 200 soal figural dengan gambar SVG pada pertanyaan dan keempat opsi. Latihan mencakup matriks, pergeseran dan pencerminan, deret penanda, jaring-jaring kubus, serta lipatan kertas. Pembahasan tersedia setelah menjawab di mode belajar atau sesudah simulasi selesai. Sebanyak 200 pernyataan kepribadian tetap untuk refleksi.
+Mode belajar, latihan bertimer, dan Simulasi Intensif memakai paket tingkat sedang. Latihan mencakup ketelitian, hitungan singkat, deret, perbandingan, analogi, dan logika sederhana. Semua 200 soal figural dan keempat opsi per soal menggunakan gambar SVG. Fokus pada satu aturan per soal, misalnya perputaran, pencerminan, perubahan posisi, gabungan pola, atau tampak depan. Dalam subtes memori, cukup ingat pasangan kode, muatan, dan tujuan.
 
-Sesi yang sudah dimulai dan laporan terdahulu tetap memakai soal aslinya. Mulai paket baru untuk memakai versi ini. Rotasi soal harian dimulai ulang untuk bank HOTS, tanpa menghapus riwayat nilai. Pertimbangkan perbedaan tingkat kesulitan ketika membandingkan hasil antarsesi. Tingkat kesulitan ini belum dikalibrasi terhadap psikotes resmi.
+Sesi dan laporan lama tetap memakai soal aslinya. Saat paket HOTS masih berjalan, pilih **Ganti ke tingkat sedang** lalu **Mulai ulang** untuk mengganti jawaban sesi aktif dan memulai dari awal. Riwayat sesi yang sudah selesai tetap tersimpan. Putaran soal untuk versi ini dimulai dari awal. Kesulitan merupakan rancangan latihan mandiri dan belum dikalibrasi terhadap ujian resmi.
 
 ## Simulasi Intensif
 
@@ -99,7 +99,7 @@ Rotasi psikotes dimulai saat latihan baru dibuat. Muat ulang melanjutkan sesi ak
 
 Saat berpindah dari bank 500 soal ke 1.000 soal, aplikasi mempertahankan soal yang sudah dibagikan dalam putaran aktif. Sisa soal diacak bersama soal baru. Setiap bagian memuat 100 soal lama dan 100 soal baru. Beberapa soal memakai pola serupa dengan data berbeda. Simulasi lengkap memuat 80% soal objektif dengan pembahasan dan 20% pernyataan refleksi tanpa kunci benar atau salah.
 
-Bank HOTS tersedia di `bank/hots.js` dan `bank/figural.js`. Pertahankan urutan generator, seed, dan opsi untuk sesi intensif yang tersimpan. Gunakan versi baru jika mengubah hasil generator. Uji dengan `node bank/test-hots.cjs`, `node bank/test-ps-belajar.cjs` dan `node bank/test-intensif.cjs`.
+Bank tingkat sedang dibuat di `bank/sedang.js` menggunakan materi dari `latihan-psikotes.js` dan sebagian soal di `bank/hots.js`. Berkas `bank/figural.js` tetap dipakai untuk membaca paket HOTS lama. Pertahankan urutan generator, seed, dan opsi untuk sesi intensif yang tersimpan. Gunakan versi baru jika mengubah hasil generator. Uji dengan `node bank/test-sedang.cjs`, `node bank/test-hots.cjs`, `node bank/test-ps-belajar.cjs` dan `node bank/test-intensif.cjs`.
 
 Untuk mengubah bank lama dan pernyataan kepribadian, edit `bank/build.cjs`, `bank/tambahan.cjs`, atau `bank/lanjutan.cjs`, lalu jalankan perintah berikut dari folder utama dengan Node.js versi modern. Perintah pertama menulis ulang `latihan-psikotes.js`. Perintah kedua menguji rotasi 4.000 sesi dan 720 sesi berganti durasi.
 

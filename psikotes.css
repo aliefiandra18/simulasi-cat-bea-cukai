@@ -129,3 +129,8 @@ footer{margin-top:20px}
  .hChoices .psVisual,.figAnswers .answer:has(.hFig)>span:last-child{width:100%}
  .prompt:has(.hFig){font-size:1.02rem;margin:12px 0}
 }
+.psSwitch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 16px;padding:12px 16px;background:var(--mint);border-radius:12px;color:var(--green)}
+.psSwitch button{font-size:.88rem;color:var(--green)}
+.prompt .hFig[viewBox="0 0 256 222"],.prompt .hFig[viewBox="0 0 256 110"]{width:min(100%,320px)}
+.prompt .hFig[viewBox="0 0 432 104"]{width:min(100%,480px)}
+.prompt .hFig[viewBox="0 0 140 94"]{width:min(100%,225px)}
